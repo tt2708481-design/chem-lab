@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ออกแบบผลวิเคราะห์ | KTIS-3</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+<script>try { var th = JSON.parse(localStorage.getItem('chem_theme')); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; } catch (e) {}</script>
+</head>
+<body class="adm">
+
+<section id="loginView" class="card login">
+  <span class="logo lg center"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span>
+  <h2>เข้าสู่ระบบผู้ดูแล</h2>
+  <label class="f">ชื่อผู้ใช้<input type="text" id="user" autocomplete="username"></label>
+  <label class="f">รหัสผ่าน<input type="password" id="pass" autocomplete="current-password"></label>
+  <button class="btn primary" id="btnLogin" type="button">เข้าสู่ระบบ</button>
+  <div id="loginMsg" class="err" role="alert"></div>
+  <a class="back" href="index.html">← กลับหน้าแรก</a>
+</section>
+
+<div id="appView" class="hidden">
+  <header class="bar">
+    <a class="brand" href="index.html"><span class="logo"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span><span class="bt">ออกแบบผลวิเคราะห์</span></a>
+    <div class="who">
+      <a class="btn" href="index.html#input"><i data-i="pencil-line"></i><span>กรอกผลวิเคราะห์</span></a>
+      <a class="btn" href="index.html"><i data-i="building-2"></i><span>หน้าแรก</span></a>
+      <span id="whoName"></span>
+      <button class="btn" id="btnLogout" type="button"><i data-i="log-out"></i><span>ออกจากระบบ</span></button>
+    </div>
+  </header>
+
+  <main class="adm-main">
+    <div class="warnbox" id="warnBox" hidden></div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="tpl" class="on">หมวดและผลวิเคราะห์</button>
+      <button type="button" data-tab="col">คลังคอลัมน์</button>
+      <button type="button" data-tab="dep">แผนก</button>
+    </div>
+
+    <!-- ===== หมวดและผลวิเคราะห์ ===== -->
+    <section id="paneTpl">
+
+      <!-- มุมมองที่ 1: หมวดทั้งหมด -->
+      <div id="vBoard" class="enter">
+        <div class="board-h">
+          <div class="bh-t"><h2>หมวดผลวิเคราะห์</h2><p class="hint">กดที่หมวดเพื่อเปิดดูผลวิเคราะห์ข้างใน · ในหมวดสามารถย้ายผลวิเคราะห์ด้วยปุ่มหรือลากไปวางได้</p></div>
+          <div class="pane-a">
+            <button class="btn go" id="btnImport" type="button" title="วางข้อมูลจาก Excel ให้ระบบสร้างโครงตารางให้อัตโนมัติ"><i data-i="download"></i><span>สร้างจากข้อมูลที่วาง</span></button>
+            <button class="btn" id="btnNew" type="button" title="สร้างตารางผลวิเคราะห์เองทีละคอลัมน์">+ สร้างเอง</button>
+          </div>
+        </div>
+        <div class="addcat">
+          <input type="text" id="newCatName" maxlength="40" autocomplete="off" placeholder="พิมพ์ชื่อหมวดใหม่ เช่น กากอ้อย เค้ก น้ำตาล แล้วกด Enter">
+          <button class="btn go" id="btnAddCat" type="button">+ เพิ่มหมวด</button>
+        </div>
+        <div class="addmsg" id="addCatMsg" role="status"></div>
+        <div id="boardGrid" class="board"></div>
+      </div>
+
+      <!-- มุมมองที่ 2: ผลวิเคราะห์ในหมวด -->
+      <div id="vCat" hidden>
+        <div class="crumb">
+          <button class="btn" id="btnBack" type="button"><i data-i="arrow-left"></i><span>หมวดทั้งหมด</span></button>
+          <div class="crumb-t"><h2 id="catTitle"></h2><span class="meta" id="catCount"></span></div>
+          <div class="crumb-a">
+            <button class="btn" id="btnRenameCat" type="button">เปลี่ยนชื่อหมวด</button>
+            <button class="btn danger" id="btnDelCat" type="button">ลบหมวด</button>
+          </div>
+        </div>
+        <div class="cat-actions">
+          <button class="btn go" id="btnCatNew" type="button">+ สร้างผลวิเคราะห์ในหมวดนี้</button>
+          <button class="btn" id="btnCatImport" type="button">สร้างจากข้อมูลที่วาง</button>
+          <button class="btn" id="btnCatPull" type="button" title="เลือกผลวิเคราะห์ที่มีอยู่แล้วจากหมวดอื่น ย้ายเข้าหมวดนี้">ดึงผลวิเคราะห์ที่มีอยู่เข้าหมวดนี้</button>
+          <button class="btn" id="btnSelMode" type="button" title="เลือกหลายรายการแล้วย้ายพร้อมกัน">เลือกหลายรายการ</button>
+        </div>
+        <div class="selbar" id="selBar" hidden>
+          <span><b id="selN">0</b> รายการที่เลือก</span>
+          <button class="btn" id="btnSelAll" type="button">เลือกทั้งหมด</button>
+          <button class="btn go" id="btnSelMove" type="button">ย้ายไปหมวด…</button>
+          <button class="btn" id="btnSelCancel" type="button">ยกเลิก</button>
+        </div>
+        <div class="rail" id="rail"></div>
+        <div id="catGrid" class="tpl-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===== คลังคอลัมน์ ===== -->
+    <section id="paneCol" hidden>
+      <div class="pane-h">
+        <p class="hint">คลังคอลัมน์ที่ระบบจำไว้ ใช้เลือกซ้ำได้ตอนสร้างผลวิเคราะห์ แก้หรือลบในคลังไม่กระทบตารางที่สร้างไปแล้ว</p>
+        <button class="btn go" id="btnNewLib" type="button">+ เพิ่มคอลัมน์ในคลัง</button>
+      </div>
+      <div class="card"><div class="tw" id="libList"></div></div>
+    </section>
+
+    <!-- ===== แผนก ===== -->
+    <section id="paneDep" hidden>
+      <div class="pane-h">
+        <p class="hint">แผนก (จอแสดงผล) แต่ละแผนกมีลิงก์ของตัวเอง และเลือกได้ว่าเห็นผลวิเคราะห์อะไรเป็นค่าเริ่มต้น</p>
+        <button class="btn go" id="btnNewDep" type="button">+ เพิ่มแผนก</button>
+      </div>
+      <div id="depList" class="tpl-grid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ===== สร้างจากข้อมูลที่วาง ===== -->
+<dialog id="dlgImp" class="dlg xwide">
+  <div class="dlg-h"><h3>สร้างผลวิเคราะห์จากข้อมูลที่วาง</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <div class="steps"><span><b>1</b> ตั้งชื่อและเลือกหมวด</span><span><b>2</b> วางข้อมูลจาก Excel</span><span><b>3</b> ตรวจโครงสร้างที่อ่านได้</span></div>
+    <div class="two">
+      <label class="f">ชื่อผลวิเคราะห์ (ชื่อตาราง) *<input type="text" id="imName" maxlength="60" placeholder="เช่น ฟิลเตอร์เค้ก"></label>
+      <label class="f">หมวด (พิมพ์หรือเลือก)<input type="text" id="imCat" list="dlCats" maxlength="40" autocomplete="off" placeholder="พิมพ์ชื่อหมวด หรือเลือกจากรายการ"><small class="chint" id="imCatHint"></small></label>
+    </div>
+    <label class="f">วางข้อมูลทั้งตารางจาก Excel (รวมแถวหัวตาราง และแถวเฉลี่ยถ้ามี)
+      <textarea id="imPaste" spellcheck="false" placeholder="Copy ทั้งตารางจาก Excel แล้ววางที่นี่ ระบบจะอ่านหัวตาราง คอลัมน์ ค่าตั้งต้น และแถวสรุปให้เอง"></textarea>
+    </label>
+    <div class="imunit">
+      <label class="sw"><input type="checkbox" id="imUnitOn"> แยกตามหม้อ</label>
+      <label class="f inline">ชื่อเรียก<input type="text" id="imUnitLabel" maxlength="30" value="หม้อ"></label>
+      <label class="f inline">จำนวน<input type="number" id="imUnitCount" min="1" max="40" value="3"></label>
+    </div>
+    <div id="imResult"></div>
+    <div id="imMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnImpCreate" type="button">สร้างผลวิเคราะห์</button>
+    <button class="btn" id="btnImpEdit" type="button">แก้ไขก่อนสร้าง</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<!-- ===== ตัวแก้ไขผลวิเคราะห์ ===== -->
+<dialog id="dlgTpl" class="dlg xwide">
+  <div class="dlg-h"><h3 id="edTitle">สร้างผลวิเคราะห์ใหม่</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <div class="grp">1 · ข้อมูลทั่วไป</div>
+    <div class="two">
+      <label class="f">ชื่อผลวิเคราะห์<input type="text" id="edName" maxlength="60" placeholder="เช่น น้ำตาลไฮโพล A"></label>
+      <label class="f">หมวด (พิมพ์หรือเลือก)<input type="text" id="edCat" list="dlCats" maxlength="40" autocomplete="off" placeholder="พิมพ์ชื่อหมวด หรือเลือกจากรายการ"><small class="chint" id="edCatHint"></small></label>
+    </div>
+    <div class="two">
+      <label class="f">รหัส (ไม่บังคับ ภาษาอังกฤษ)<input type="text" id="edCode" maxlength="30" placeholder="สร้างอัตโนมัติ"></label>
+      <label class="sw edsw"><input type="checkbox" id="edActive"> เปิดใช้งาน (ถ้าปิด จะไม่แสดงบนจอและไม่ให้กรอก)</label>
+    </div>
+
+    <div class="grp">2 · รูปแบบตาราง</div>
+    <div class="two">
+      <div class="f"><span>คอลัมน์แรก</span>
+        <label class="rad"><input type="radio" name="edStyle" value="number"> ลำดับ NO. (ระบบรันเลข 1, 2, 3… ให้)</label>
+        <label class="rad"><input type="radio" name="edStyle" value="blank"> ผู้กรอกพิมพ์เอง (เช่น Stk. No. หรือ เวลา)</label>
+      </div>
+      <label class="f">ชื่อคอลัมน์แรก<input type="text" id="edFirstLabel" maxlength="30" placeholder="NO."></label>
+    </div>
+    <div class="two">
+      <label class="f">จำนวนแถว<input type="number" id="edRows" min="1" max="100"></label>
+      <label class="f">ป้ายแถวสรุปท้ายตาราง<input type="text" id="edSumLabel" maxlength="30" placeholder="เฉลี่ย"></label>
+    </div>
+
+    <label class="f">รอบเวลาของแต่ละแถว (ไม่บังคับ คั่นด้วยจุลภาค ใส่ - ถ้าแถวนั้นไม่กำหนด) ใช้กับช่องชนิด "เวลา"<input type="text" id="edTimes" autocomplete="off" placeholder="เช่น 07:00, 11:00, 15:00, 19:00, 23:00, 03:00"></label>
+    <div class="grp">3 · คอลัมน์ผลวิเคราะห์</div>
+    <div class="edpaste">
+      <label class="f">วางตารางจาก Excel เพื่อสร้างช่องอัตโนมัติ (Copy รวมแถวหัวตาราง)
+        <textarea id="edPaste" spellcheck="false" placeholder="วางตารางที่นี่ ระบบจะอ่านชื่อคอลัมน์ ชนิดช่อง รอบเวลา และจำนวนแถวให้"></textarea>
+      </label>
+      <div id="edPasteInfo"></div>
+      <div class="edpaste-a" id="edPasteActs" hidden>
+        <button class="btn go" id="btnPasteReplace" type="button">สร้างช่องจากตารางนี้ (แทนที่ของเดิม)</button>
+        <button class="btn" id="btnPasteAdd" type="button">เพิ่มต่อท้ายช่องเดิม</button>
+      </div>
+    </div>
+    <div class="colhead"><span></span><span>ชื่อคอลัมน์</span><span>ทศนิยมค่าเฉลี่ย</span><span>ค่าตั้งต้น</span><span>ชนิดช่อง</span><span></span></div>
+    <div id="edCols" class="cols"></div>
+    <div class="addrow">
+      <select id="edLib"></select>
+      <button class="btn" id="btnAddLib" type="button">+ เพิ่มจากคลัง</button>
+    </div>
+    <details class="newcol">
+      <summary>+ สร้างคอลัมน์ใหม่ (บันทึกลงคลังให้ใช้ซ้ำ)</summary>
+      <div class="newcol-b">
+        <label class="f">ชื่อคอลัมน์<input type="text" id="ncLabel" maxlength="40" placeholder="เช่น % Brix"></label>
+        <label class="f">ทศนิยมค่าเฉลี่ย<input type="number" id="ncDec" min="0" max="6" placeholder="อัตโนมัติ"></label>
+        <label class="sw"><input type="checkbox" id="ncAvg" checked> คิดค่าเฉลี่ย</label>
+        <button class="btn primary" id="btnNewCol" type="button">สร้างและเพิ่มในตาราง</button>
+      </div>
+    </details>
+    <p class="hint">ค่าตั้งต้น = ค่าที่เติมให้ทุกแถวในหน้ากรอกอัตโนมัติ (เช่น น.น.กากอ้อย 100.00) ผู้กรอกแก้ทับได้ แถวที่มีแต่ค่าตั้งต้นจะนับเป็นแถวที่ยังไม่ได้กรอก</p>
+
+    <div class="grp">4 · แยกตามหม้อ (ไม่บังคับ)</div>
+    <label class="sw"><input type="checkbox" id="edUnitsOn"> ผลวิเคราะห์นี้แยกตามหม้อ (ผู้กรอกเลือกหม้อก่อนกรอก และจอแสดงแยกแต่ละหม้อ)</label>
+    <div id="unitBox" hidden>
+      <div class="two">
+        <label class="f">ชื่อเรียก<input type="text" id="edUnitLabel" maxlength="30" placeholder="เช่น หม้อเคี่ยว หรือ หม้อกรอง"></label>
+        <label class="f">สร้างรายการหม้อ 1…N อัตโนมัติ
+          <span class="inl"><input type="number" id="edUnitCount" min="1" max="40" value="5"><button class="btn" id="btnGenUnits" type="button">สร้าง</button></span>
+        </label>
+      </div>
+      <div id="edUnits" class="units"></div>
+      <button class="btn" id="btnAddUnit" type="button">+ เพิ่มหม้อ</button>
+      <p class="hint">ลบหรือเปลี่ยนชื่อหม้อได้ การเปลี่ยนชื่อไม่ทำให้ข้อมูลเดิมหาย แต่การลบหม้อจะซ่อนข้อมูลของหม้อนั้น</p>
+    </div>
+
+    <div class="grp">5 · แผนกที่แสดงเป็นค่าเริ่มต้น</div>
+    <div id="edDisplays" class="plist"></div>
+    <p class="hint" id="edDispHint">ผู้ใช้ปลายทางยังเลือกผลวิเคราะห์อื่นเพิ่มเองได้ที่ Settings ของหน้าจอ</p>
+
+    <div class="grp">ตัวอย่างตาราง</div>
+    <div class="tablewrap"><table class="prev" id="edPreview"></table></div>
+    <div id="edMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnSaveTpl" type="button">บันทึก</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<datalist id="dlCats"></datalist>
+
+<!-- ===== ย้ายผลวิเคราะห์ไปหมวด ===== -->
+<dialog id="dlgMove" class="dlg">
+  <div class="dlg-h"><h3>ย้ายไปหมวด</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <p class="hint" id="mvInfo"></p>
+    <div id="mvList" class="mvlist"></div>
+    <div class="grp">หรือสร้างหมวดใหม่แล้วย้ายเข้าเลย</div>
+    <div class="mvnew"><input type="text" id="mvNew" maxlength="40" autocomplete="off" placeholder="พิมพ์ชื่อหมวดใหม่"><button class="btn go" id="btnMvNew" type="button">สร้างและย้าย</button></div>
+    <div id="mvMsg" role="status"></div>
+  </div>
+</dialog>
+
+<!-- ===== ดึงผลวิเคราะห์ที่มีอยู่เข้าหมวดนี้ ===== -->
+<dialog id="dlgPull" class="dlg">
+  <div class="dlg-h"><h3 id="plTitle">ดึงผลวิเคราะห์เข้าหมวด</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <p class="hint">ติ๊กผลวิเคราะห์ที่ต้องการย้ายเข้ามาในหมวดนี้</p>
+    <div id="plList" class="pllist"></div>
+    <div id="plMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnPull" type="button">ย้ายเข้าหมวดนี้</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<!-- ===== เปลี่ยนชื่อหมวด ===== -->
+<dialog id="dlgCat" class="dlg">
+  <div class="dlg-h"><h3 id="ctTitle">เปลี่ยนชื่อหมวด</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <label class="f">ชื่อหมวด<input type="text" id="ctName" maxlength="40" placeholder="เช่น กากอ้อย เค้ก น้ำตาล"></label>
+    <p class="hint">พิมพ์ผิด? แก้ชื่อแล้วกดบันทึก · ถ้าชื่อตรงกับหมวดที่มีอยู่แล้ว ระบบจะถามว่าต้องการ "รวมหมวด" ให้ (ย้ายผลวิเคราะห์ไปหมวดที่ถูกต้อง แล้วลบหมวดที่พิมพ์ผิดทิ้ง)</p>
+    <div id="ctMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnSaveCat" type="button">บันทึก</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<!-- ===== คอลัมน์ในคลัง ===== -->
+<dialog id="dlgCol" class="dlg">
+  <div class="dlg-h"><h3 id="clTitle">เพิ่มคอลัมน์ในคลัง</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <label class="f">ชื่อคอลัมน์<input type="text" id="clLabel" maxlength="40"></label>
+    <label class="f">ทศนิยมของค่าเฉลี่ย (เว้นว่าง = ตามข้อมูลที่กรอก)<input type="number" id="clDec" min="0" max="6"></label>
+    <label class="sw"><input type="checkbox" id="clAvg"> คิดค่าเฉลี่ยคอลัมน์นี้</label>
+    <div id="clMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnSaveCol" type="button">บันทึก</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<!-- ===== แผนก ===== -->
+<dialog id="dlgDep" class="dlg">
+  <div class="dlg-h"><h3 id="dpTitle">เพิ่มแผนก</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <label class="f">ชื่อแผนก<input type="text" id="dpName" maxlength="60" placeholder="เช่น แผนกหม้อเคี่ยว"></label>
+    <div class="two">
+      <label class="f">รหัสแผนก (ไม่บังคับ ภาษาอังกฤษ ใช้ใน URL)<input type="text" id="dpCode" maxlength="30" placeholder="สร้างอัตโนมัติ"></label>
+      <label class="f">ตรวจข้อมูลใหม่ทุก (วินาที)<input type="number" id="dpPoll" min="3" max="60"></label>
+    </div>
+    <label class="sw"><input type="checkbox" id="dpActive"> เปิดใช้งาน (ถ้าปิด แผนกจะไม่แสดงในหน้าแรกและเปิดจอไม่ได้)</label>
+    <div class="grp">ผลวิเคราะห์ที่แสดงเป็นค่าเริ่มต้น</div>
+    <div id="dpTpls" class="plist"></div>
+    <p class="hint">ผลวิเคราะห์ที่แยกตามหม้อจะแสดงให้ครบทุกหม้อ ผู้ใช้ปลายทางเลือกเพิ่มหรือลดเองได้ที่ Settings ของหน้าจอ</p>
+    <div id="dpMsg" role="status"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="btnSaveDep" type="button">บันทึก</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

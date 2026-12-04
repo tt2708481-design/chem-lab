@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemical Analysis Monitoring | KTIS-3</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<section id="vHome" class="home" hidden>
+  <header class="hd">
+    <span class="logo lg"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span>
+    <div class="eyebrow">CHEMICAL ANALYSIS LIVE</div>
+    <h1 id="sys"></h1>
+    <p>เลือกแผนกของคุณ เพื่อดูผลวิเคราะห์ที่เกี่ยวข้อง</p>
+  </header>
+  <main><div id="deps" class="deps"><div class="hnote">กำลังโหลด...</div></div></main>
+  <footer class="ft"><a href="#input">สำหรับเจ้าหน้าที่เคมี: กรอกผลวิเคราะห์</a></footer>
+</section>
+<div class="app" id="app">
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="sb" id="sb">
+    <a class="sb-brand" href="index.html" title="เลือกแผนก">
+      <span class="logo full"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span>
+      <img class="emblem" src="img/favicon.png" alt="KTIS">
+    </a>
+    <div class="sb-sub"><span>KTIS-3 · Chemical Laboratory</span></div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-view="dashboard"><i data-i="layout-dashboard"></i><span>Dashboard ภาพรวม</span></a>
+      <a href="#live" data-view="live"><i data-i="activity"></i><span>ผลวิเคราะห์แบบ Real-time</span></a>
+      <a href="#table" data-view="table"><i data-i="table-2"></i><span>ตารางผลวิเคราะห์</span></a>
+      <a href="#chart" data-view="chart"><i data-i="chart-line"></i><span>กราฟและสถิติ</span></a>
+      <div class="nav-sep"></div>
+      <button type="button" id="navSettings"><i data-i="settings"></i><span>ตั้งค่าระบบ</span></button>
+      <a href="#input"><i data-i="pencil-line"></i><span>กรอกผลวิเคราะห์</span></a>
+      <a href="index.html"><i data-i="building-2"></i><span>เลือกแผนก</span></a>
+      <a href="index.html" id="navTv"><i data-i="tv"></i><span>จอทีวีแผนก</span></a>
+    </nav>
+    <button class="sb-toggle" id="sbToggle" type="button" title="ย่อ/ขยายเมนู"><i data-i="chevrons-left"></i><span>ย่อเมนู</span></button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ===== Top bar ===== -->
+    <header class="tb">
+      <button class="ib only-m" id="menuBtn" type="button" title="เมนู"><i data-i="menu"></i></button>
+      <div class="tb-title">
+        <div class="eyebrow">CHEMICAL ANALYSIS MONITORING</div>
+        <div class="tb-dept"><a id="deptName" href="index.html">กำลังเชื่อมต่อ</a></div>
+      </div>
+      <div class="tb-pills">
+        <span class="pill off" id="pDb"><i data-i="database"></i><b>ฐานข้อมูล</b></span>
+        <span class="pill off" id="pLive"><i data-i="activity"></i><b>LIVE</b></span>
+      </div>
+      <div class="tb-clock"><div id="time" class="t">--:--:--</div><div id="date" class="d"></div></div>
+      <div class="tb-act">
+        <button class="ib" id="soundBtn" type="button" title="เสียงแจ้งเตือน"><i data-i="volume-2"></i></button>
+        <button class="ib" id="bellBtn" type="button" title="การแจ้งเตือน"><i data-i="bell"></i><span class="badge" id="bellBadge" hidden>0</span></button>
+        <button class="ib" id="fsBtn" type="button" title="โหมดเต็มจอ / TV"><i data-i="maximize"></i></button>
+        <button class="ib" id="themeBtn" type="button" title="เปลี่ยนธีม"><i data-i="sun"></i></button>
+        <button class="ib" id="profBtn" type="button" title="โปรไฟล์"><i data-i="circle-user"></i></button>
+      </div>
+    </header>
+
+    <!-- ===== Controls ===== -->
+    <div class="ctl" id="ctl">
+      <div class="seg" id="seg">
+        <button type="button" data-seg="dashboard"><i data-i="layout-dashboard"></i><span>Dashboard</span></button>
+        <button type="button" data-seg="cards"><i data-i="layout-grid"></i><span>การ์ด</span></button>
+        <button type="button" data-seg="table"><i data-i="table-2"></i><span>ตาราง</span></button>
+        <button type="button" data-seg="chart"><i data-i="chart-line"></i><span>กราฟ</span></button>
+      </div>
+      <div class="ctl-r">
+        <button class="btn" id="autoBtn" type="button"><i data-i="pause"></i><span>Auto Refresh: เปิด</span></button>
+        <button class="btn" id="refBtn" type="button"><i data-i="refresh-cw"></i><span>Refresh</span></button>
+        <button class="btn" id="fltBtn" type="button"><i data-i="filter"></i><span>Filter</span></button>
+        <button class="btn" id="setBtn" type="button"><i data-i="sliders-horizontal"></i><span>Settings</span></button>
+      </div>
+    </div>
+
+    <!-- ===== เลือกวันดูข้อมูลย้อนหลัง ===== -->
+    <div class="daybar" id="dayBar">
+      <span class="daybar-l"><i data-i="clock"></i>ข้อมูลวันที่</span>
+      <input type="date" id="hDate" aria-label="เลือกวันที่">
+      <select id="hDays" aria-label="วันที่มีข้อมูลย้อนหลัง"></select>
+      <button class="btn" id="hToday" type="button" hidden>กลับเป็นวันนี้</button>
+      <span class="daybar-n" id="hNote" role="status"></span>
+    </div>
+
+    <main class="view" id="view" aria-live="polite"></main>
+  </div>
+</div>
+
+<div class="sound-hint" id="soundHint" hidden>แตะหน้าจอ 1 ครั้งเพื่อเปิดเสียงแจ้งเตือน</div>
+<button class="tv-exit" id="tvExit" type="button"><i data-i="minimize"></i><span>ออกจากโหมด TV</span></button>
+
+<!-- ===== Popup: รายละเอียดผลวิเคราะห์ ===== -->
+<dialog id="dlgDetail" class="dlg wide">
+  <div class="dlg-h"><h3 id="dtTitle">รายละเอียด</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <div id="dtGrid" class="dt-grid"></div>
+    <div class="dt-chart-h"><span>แนวโน้ม</span><select id="dtCol"></select></div>
+    <div class="chart-box sm"><canvas id="dtCanvas"></canvas></div>
+  </div>
+</dialog>
+
+<!-- ===== Popup: เลือกการแสดงผล ===== -->
+<dialog id="dlgSettings" class="dlg">
+  <div class="dlg-h"><h3>ตั้งค่าการแสดงผล</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <p class="hint">ระบบจำค่าที่ตั้งไว้สำหรับแผนกนี้ จนกว่าจะเปลี่ยนเอง</p>
+    <div class="grp">หน้า Dashboard</div>
+    <label class="sw"><input type="checkbox" id="cfCards"> แสดงการ์ดสรุป</label>
+    <label class="sw"><input type="checkbox" id="cfLatest"> แสดงค่าล่าสุดของแต่ละรายการ</label>
+    <label class="sw"><input type="checkbox" id="cfChart"> แสดงกราฟ</label>
+    <label class="sw"><input type="checkbox" id="cfTables"> แสดงตารางผลวิเคราะห์</label>
+    <div class="grp">ตารางผลวิเคราะห์</div>
+    <label class="sw"><input type="checkbox" id="cfOnlyLatest"> แสดงเฉพาะรายการล่าสุด</label>
+    <label class="sw"><input type="checkbox" id="cfOnlyAbn"> แสดงเฉพาะค่าผิดปกติ <small id="cfAbnNote"></small></label>
+    <label class="fld">จำนวนแถวที่แสดง
+      <select id="cfMax"><option value="0">ทั้งหมด</option><option value="5">ล่าสุด 5 แถวที่มีผล</option><option value="10">ล่าสุด 10 แถวที่มีผล</option><option value="20">ล่าสุด 20 แถวที่มีผล</option></select>
+    </label>
+    <label class="fld">ความถี่ในการรีเฟรช
+      <select id="cfPoll"><option value="3">ทุก 3 วินาที</option><option value="5">ทุก 5 วินาที</option><option value="10">ทุก 10 วินาที</option><option value="30">ทุก 30 วินาที</option></select>
+    </label>
+    <div class="grp">ผลวิเคราะห์ที่ต้องการดู</div>
+    <div id="cfPick" class="plist"></div>
+    <div class="pmsg" id="cfMsg" role="alert"></div>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="cfSave" type="button">บันทึก</button>
+    <button class="btn" id="cfReset" type="button">กลับค่าเริ่มต้น</button>
+    <button class="btn" data-close type="button">ยกเลิก</button>
+  </div>
+</dialog>
+
+<!-- ===== Popup: Filter ===== -->
+<dialog id="dlgFilter" class="dlg">
+  <div class="dlg-h"><h3>Filter ข้อมูล</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <label class="fld">ประเภทการวิเคราะห์<select id="flTpl"></select></label>
+    <div class="two">
+      <label class="fld">ตั้งแต่<select id="flFrom"></select></label>
+      <label class="fld">ถึง<select id="flTo"></select></label>
+    </div>
+    <label class="fld">สถานะผลวิเคราะห์
+      <select id="flStatus"><option value="">ทั้งหมด</option><option value="ok">ปกติ</option><option value="warn">เฝ้าระวัง</option><option value="crit">ผิดปกติ</option></select>
+    </label>
+    <p class="hint" id="flNote"></p>
+  </div>
+  <div class="dlg-f">
+    <button class="btn go" id="flApply" type="button">ใช้ตัวกรอง</button>
+    <button class="btn" id="flClear" type="button">ล้างตัวกรอง</button>
+    <button class="btn" data-close type="button">ปิด</button>
+  </div>
+</dialog>
+
+<!-- ===== Popup: Notification ===== -->
+<dialog id="dlgNotes" class="dlg">
+  <div class="dlg-h"><h3>การแจ้งเตือน</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b"><div id="noteList" class="notes"></div></div>
+  <div class="dlg-f"><button class="btn" id="noteClear" type="button">ล้างรายการ</button><button class="btn" data-close type="button">ปิด</button></div>
+</dialog>
+
+<!-- ===== Popup: โปรไฟล์ ===== -->
+<dialog id="dlgProf" class="dlg">
+  <div class="dlg-h"><h3>ผู้ใช้งาน</h3><button class="ib" data-close type="button" title="ปิด"><i data-i="x"></i></button></div>
+  <div class="dlg-b">
+    <div class="prof"><i data-i="circle-user"></i><div><div id="pfName" class="pf-n">ผู้เข้าชม</div><div id="pfRole" class="hint"></div></div></div>
+    <div class="links">
+      <a class="btn" href="#input"><i data-i="pencil-line"></i><span>กรอกผลวิเคราะห์ (เจ้าหน้าที่เคมี)</span></a>
+      <a class="btn" href="index.html"><i data-i="building-2"></i><span>เลือกแผนกอื่น</span></a>
+      <a class="btn" id="pfTv" href="index.html"><i data-i="tv"></i><span>เปิดจอทีวีของแผนกนี้</span></a>
+      <button class="btn" id="pfOut" type="button" hidden><i data-i="log-out"></i><span>ออกจากระบบเจ้าหน้าที่</span></button>
+    </div>
+  </div>
+</dialog>
+
+<section id="vInput" class="inp" hidden>
+<section id="loginView" class="card login">
+  <span class="logo lg center"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span>
+  <h2>เข้าสู่ระบบเจ้าหน้าที่เคมี</h2>
+  <label class="f">ชื่อผู้ใช้<input type="text" id="user" autocomplete="username"></label>
+  <label class="f">รหัสผ่าน<input type="password" id="pass" autocomplete="current-password"></label>
+  <button class="btn primary" id="btnLogin">เข้าสู่ระบบ</button>
+  <div id="loginMsg" class="err" role="alert"></div>
+  <a class="back" href="#dashboard">← กลับหน้าแสดงผล</a>
+</section>
+
+<div id="appView" class="hidden">
+  <header class="bar">
+    <a class="brand" href="#dashboard"><span class="logo"><img src="img/ktis-logo.jpg" alt="KTIS More Than Sugar"></span><span class="bt">รับข้อมูลผลวิเคราะห์</span></a>
+    <div class="who"><span id="whoName"></span><button class="btn" id="btnLogout">ออกจากระบบ</button></div>
+  </header>
+
+  <main class="work">
+    <section class="col card">
+      <label class="f">ผลวิเคราะห์<select id="tplSel"></select></label>
+      <label class="f">วางทั้งตารางจาก Excel (ไม่บังคับ)
+        <textarea id="paste" spellcheck="false" placeholder="หรือ Copy ทั้งตารางจาก Excel แล้ววางที่นี่ ระบบจะแปลงลงบล็อกทางขวาให้ทันที"></textarea>
+      </label>
+      <button class="btn" id="btnClear">ล้างข้อมูล</button>
+    </section>
+
+    <section class="col card">
+      <div class="meta" id="summary">ตรวจสอบข้อมูลก่อนบันทึกหรือเผยแพร่ แก้ไขค่าในตารางได้โดยคลิกที่ช่อง</div>
+      <ul class="warns" id="warns"></ul>
+<div class="slotbar" id="slotBar">
+  <label class="f inline">กด Enter ไปช่อง <select id="enterDir"><option value="right">ขวา →</option><option value="down">ลง ↓</option></select></label>
+  <span class="meta">พิมพ์ค่าแล้วกด Enter · ช่องที่เว้นว่างจะเป็น E · วางหลายช่องจาก Excel ได้</span>
+</div>
+      <div class="tablewrap"><table class="pv" id="pv"></table></div>
+      <div class="actions">
+        <button class="btn primary" id="btnDraft" disabled>บันทึกร่าง</button>
+        <button class="btn go" id="btnPublish" disabled>เผยแพร่ ONLINE</button>
+      </div>
+      <div id="msg" role="status"></div>
+    </section>
+  </main>
+</div>
+</section>
+<dialog id="confirmDlg" class="dlg">
+  <div class="dlg-h"><h3>ยืนยันการเผยแพร่</h3></div>
+  <div class="dlg-b"><p id="confirmText" style="margin:0"></p></div>
+  <div class="dlg-f"><button class="btn go" id="btnConfirm" type="button">ยืนยันเผยแพร่</button><button class="btn" id="btnCancel" type="button">ยกเลิก</button></div>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/chart.umd.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/api.js"></script>
+<script src="js/home.js"></script>
+<script src="js/app.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
