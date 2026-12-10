@@ -39,6 +39,33 @@ const API = (() => {
 // คอลัมน์เวลา: กำหนด type:'time' หรือ (ถ้าไม่ได้กำหนดชนิด) ชื่อคอลัมน์บอกว่าเป็นเวลา — ตรงกับ isTimeCol_ ใน Code.gs
 function looksTime(label) { const s = String(label || ''); return /เวลา|^\s*time\b/i.test(s) && !/นาที|ชั่วโมง|วินาที|\(\s*(min|sec|hr)/i.test(s); }
 function isTimeCol(c) { return !!c && (c.type ? c.type === 'time' : looksTime(c.label)); }
+// หัวตารางหลายชั้น: คอลัมน์มี grp = ["ชื่อกลุ่มบน", "กลุ่มย่อย"] (ไม่บังคับ) ชื่อเต็มใช้ในกราฟ/CSV/รายการเลือก
+function colGrp(c) { return Array.isArray(c && c.grp) ? c.grp.filter(Boolean) : []; }
+function colTitle(c) { const g = colGrp(c); return (g.length ? g.join(' ') + ' · ' : '') + ((c && c.label) || ''); }
+// สร้าง <thead> (ถ้าไม่มีกลุ่มเลย = แถวเดียวเหมือนเดิม) o.lead = <th> นำหน้า (เช่น เลขลำดับ), o.cell(c, ci) = {html, cls, attrs} ของหัวคอลัมน์ ci
+function theadHtml(cols, o) {
+  o = o || {};
+  const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const cell = o.cell || (c => ({ html: h(c.label) }));
+  const leaf = (c, ci, span) => { const x = cell(c, ci), cl = ((x.cls || '') + (span > 1 ? ' hl' : '')).trim(); return '<th' + (cl ? ' class="' + cl + '"' : '') + (x.attrs || '') + (span > 1 ? ' rowspan="' + span + '"' : '') + '>' + x.html + '</th>'; };
+  const depth = cols.reduce((m, c) => Math.max(m, colGrp(c).length), 0);
+  if (!depth) return '<thead><tr>' + (o.lead || '') + cols.map((c, ci) => leaf(c, ci, 1)).join('') + '</tr></thead>';
+  const rows = []; for (let d = 0; d <= depth; d++) rows.push('');
+  for (let ci = 0; ci < cols.length; ci++) {
+    const g = colGrp(cols[ci]), L = g.length;
+    for (let d = 0; d < L; d++) {
+      // เริ่มกลุ่มที่ระดับ d เมื่อคอลัมน์ก่อนหน้ามีกลุ่มระดับ 0..d ไม่เหมือนกัน
+      const pg = ci ? colGrp(cols[ci - 1]) : [];
+      if (pg.length > d && pg.slice(0, d + 1).join('\u0001') === g.slice(0, d + 1).join('\u0001')) continue;
+      let n = 1;
+      while (ci + n < cols.length) { const ng = colGrp(cols[ci + n]); if (ng.length > d && ng.slice(0, d + 1).join('\u0001') === g.slice(0, d + 1).join('\u0001')) n++; else break; }
+      rows[d] += '<th class="gh"' + (n > 1 ? ' colspan="' + n + '"' : '') + '>' + h(g[d]) + '</th>';
+    }
+    rows[L] += leaf(cols[ci], ci, depth + 1 - L);
+  }
+  const lead = o.lead ? o.lead.replace('<th', '<th rowspan="' + (depth + 1) + '"') : '';
+  return '<thead class="grp">' + rows.map((r, i) => '<tr>' + (i === 0 ? lead : '') + r + '</tr>').join('') + '</thead>';
+}
 // "930" "9.30" "9:30 น." → "09:30" (อ่านไม่ได้คืน '')
 function normTime(v) {
   const m = /^(\d{1,2})\s*[:.]?\s*(\d{2})(?::\d{2})?\s*(น\.)?$/.exec(String(v || '').trim());
