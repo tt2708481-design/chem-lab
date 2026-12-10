@@ -182,7 +182,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
     const v = nowParts().time, el = cell(r, c);
     S.rows[r][c] = v; if (el) el.value = v;
     S.dirty = true; check();
-    msg('ลงเวลา ' + v + ' ในแถว ' + (r + 1) + ' ช่อง "' + cols()[c].label + '" แล้ว', true);
+    msg('ลงเวลา ' + v + ' ในแถว ' + (r + 1) + ' ช่อง "' + colTitle(cols()[c]) + '" แล้ว', true);
   }
   function stampTime() {
     if (!S.tpl) return;
@@ -320,7 +320,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
   const dropSeq = g => (g.length && g.every(l => l.length === cols().length + 1) && (g.every(l => l[0] === '') || g.every((l, i) => /^\d+$/.test(l[0]) && +l[0] === +g[0][0] + i)) ? g.map(l => l.slice(1)) : g);
   function render() {
     // ช่องที่ยังว่างแสดงตัว E จาง ๆ (placeholder) และจะถูกส่งเป็น E ตอนบันทึก/เผยแพร่
-    $('pv').innerHTML = '<thead><tr>' + (hasRn() ? '<th class="rn" title="ลำดับ">#</th>' : '') + cols().map(x => '<th>' + esc(x.label) + '</th>').join('') + '</tr></thead><tbody>' +
+    $('pv').innerHTML = theadHtml(cols(), { lead: hasRn() ? '<th class="rn" title="ลำดับ">#</th>' : '' }) + '<tbody>' +
       S.rows.map((r, ri) => '<tr>' + (hasRn() ? '<td class="rn" data-n="' + (ri + 1) + '"></td>' : '') + r.map((v, ci) => {
         const t = isT(ci), inp = '<input class="cell" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(v) + '"' + (t ? ' placeholder="--:--" inputmode="numeric"' : ci > 0 ? ' placeholder="' + esc(mk()) + '"' : '') +
           (ci === 0 && isIdx() && !t ? ' readonly' : '') + ' autocomplete="off">';
@@ -338,7 +338,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
       if (trs[ri]) trs[ri].classList.toggle('done', rf);
       r.forEach((v, ci) => {
         const bad = ci > 0 && !isT(ci) && cols()[ci].avg !== false && v !== '' && v.toUpperCase() !== mk() && !isNum(v);
-        if (bad) { err++; if (w.length < 5) w.push('แถว ' + (ri + 1) + ' ช่อง ' + cols()[ci].label + ': "' + v + '" ไม่ใช่ตัวเลข'); }
+        if (bad) { err++; if (w.length < 5) w.push('แถว ' + (ri + 1) + ' ช่อง ' + colTitle(cols()[ci]) + ': "' + v + '" ไม่ใช่ตัวเลข'); }
         const el = cell(ri, ci); if (el) el.closest('td').className = bad ? 'k-error' : (v === '' && ci > 0 && !isT(ci) ? 'k-empty' : '');
       });
     });
@@ -387,16 +387,28 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
     if (c >= cols().length) { c = isIdx() ? 1 : 0; r++; }
     const n = cell(r, c); if (n) { n.focus(); n.select(); }
   });
+  // ตัดส่วนที่ไม่ใช่ข้อมูลออกจากที่ Copy มา: หัวตาราง/ชื่อเรื่องด้านบน (หลายชั้นก็ได้) และแถวสรุป (รวม/เฉลี่ย) ท้ายตาราง
+  const SUMROW = /^(รวม|เฉลี่ย|ค่าเฉลี่ย|total|sum|avg|average)/i;
+  const titles = () => cols().map(colTitle).join(' ').toLowerCase();
+  const strip = (g, strict) => {
+    g = g.slice(); const tt = titles();
+    // strict (Copy มาวางที่ช่องใดช่องหนึ่ง): ตัดเฉพาะแถวหัวที่มีคำตรงกับชื่อคอลัมน์ เพื่อไม่ตัดข้อมูลที่เป็นข้อความล้วน เช่น ทะเบียนรถ
+    const head = r => isHeader(r) && (!strict || r.some(v => v && tt.indexOf(v.toLowerCase()) >= 0));
+    let k = 0; while (k < g.length && (head(g[k]) || (g[k].every(v => v === '') && g.slice(k).some(head)))) k++;
+    g = g.slice(k);
+    while (g.length > 1 && SUMROW.test(g[g.length - 1][0] || '') && !normTime(g[g.length - 1][0])) g.pop();
+    return g;
+  };
   $('pv').addEventListener('paste', e => {
     const t = e.target, tx = (e.clipboardData || window.clipboardData).getData('text');
     if (!t.dataset.r || !/[\t\n]/.test(tx.trim())) return;
-    e.preventDefault(); const g = parse(tx); fill(+t.dataset.c === 0 ? dropSeq(g) : g, +t.dataset.r, +t.dataset.c);
+    e.preventDefault(); const g = strip(parse(tx), true); fill(+t.dataset.c === 0 ? dropSeq(g) : g, +t.dataset.r, +t.dataset.c);
   });
   // แถวหัวตาราง = มีข้อความที่ไม่ใช่ตัวเลข/ตัว E และไม่มีตัวเลขในคอลัมน์ที่ 2 เป็นต้นไป (แถวว่างทั้งแถวไม่ถือเป็นหัวตาราง)
   const isHeader = r => !normTime(r[0]) && r.some(v => v !== '' && v.toUpperCase() !== mk() && !isNum(v)) && !r.some((v, j) => j > 0 && isNum(v));
   $('paste').addEventListener('input', () => {
     let g = parse($('paste').value); if (!g.length || !S.tpl) return;
-    if (isHeader(g[0])) g.shift();                                                    // ข้ามแถวหัวตาราง
+    g = strip(g, false); if (!g.length) return;                                       // ข้ามหัวตาราง (หลายชั้นก็ได้) และแถวสรุปท้ายตาราง
     if (isIdx() && g[0] && g[0].length === cols().length) g = g.map(l => l.slice(1)); // ตัดคอลัมน์ NO. ที่วางมา
     else if (!isIdx()) g = dropSeq(g);
     fill(g, 0, isIdx() ? 1 : 0); msg('วางข้อมูล ' + g.length + ' แถว ตรวจสอบก่อนเผยแพร่', true);
