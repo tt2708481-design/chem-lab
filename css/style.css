@@ -355,3 +355,11 @@ table.pv .k-empty input.cell { background: rgba(150,182,163,.07); }
   .app { display:block; } .card { box-shadow:none; border-color:#bbb; background:#fff; backdrop-filter:none; }
   .dt th { background:#eee; color:#000; } .dt td,.dt td:first-child { color:#000; } .tw { max-height:none; overflow:visible; }
 }
+/* หัวตารางหลายชั้น (กลุ่มคร่อมคอลัมน์) */
+.dt thead.grp th, table.pv thead.grp th { text-align: center; height: 40px; box-sizing: border-box; border-left: 1px solid color-mix(in srgb,var(--line) 70%,transparent); }
+.dt thead.grp th.gh, table.pv thead.grp th.gh { color: var(--text); border-bottom: 1px solid var(--line); }
+.dt thead.grp tr:nth-child(2) th, table.pv thead.grp tr:nth-child(2) th { top: 40px; }
+.dt thead.grp tr:nth-child(3) th, table.pv thead.grp tr:nth-child(3) th { top: 80px; }
+.dt thead.grp th.rn.rn { border-left: 0; }
+
+.dt td { white-space: nowrap; }
