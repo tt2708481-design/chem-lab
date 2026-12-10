@@ -162,6 +162,8 @@
       <label class="f">จำนวนแถว<input type="number" id="edRows" min="1" max="100"></label>
       <label class="f">ป้ายแถวสรุปท้ายตาราง<input type="text" id="edSumLabel" maxlength="30" placeholder="เฉลี่ย"></label>
     </div>
+    <label class="chk"><input type="checkbox" id="edNoSum"> ไม่ต้องมีแถวสรุป "เฉลี่ย" ของระบบ (ใช้กับตารางสรุป/รายงานที่วางมาทั้งตารางรวมแถวรวมและ %)</label>
+    <label class="f">ชื่อแถวตั้งต้น (ไม่บังคับ หนึ่งแถวต่อหนึ่งบรรทัด ใช้กับตารางที่ชื่อแถวคงที่ เช่น อ้อยสด / อ้อยไฟไหม้)<textarea id="edRowNames" rows="3" placeholder="อ้อยสด&#10;อ้อยไฟไหม้&#10;อ้อยรถตัด"></textarea></label>
 
     <label class="f">รอบเวลาของแต่ละแถว (ไม่บังคับ คั่นด้วยจุลภาค ใส่ - ถ้าแถวนั้นไม่กำหนด) ใช้กับช่องชนิด "เวลา"<input type="text" id="edTimes" autocomplete="off" placeholder="เช่น 07:00, 11:00, 15:00, 19:00, 23:00, 03:00"></label>
     <div class="grp">3 · คอลัมน์ผลวิเคราะห์</div>
@@ -175,8 +177,9 @@
         <button class="btn" id="btnPasteAdd" type="button">เพิ่มต่อท้ายช่องเดิม</button>
       </div>
     </div>
-    <div class="colhead"><span></span><span>ชื่อคอลัมน์</span><span>กลุ่มหัวตาราง</span><span>ทศนิยมค่าเฉลี่ย</span><span>ค่าตั้งต้น</span><span>ชนิดช่อง</span><span></span></div>
+    <div class="colhead"><span></span><span>ชื่อคอลัมน์</span><span>กลุ่มหัวตาราง</span><span>ทศนิยมค่าเฉลี่ย</span><span>ค่าตั้งต้น</span><span title="ค่ามากกว่านี้ = เกินเกณฑ์">ห้ามเกิน</span><span title="ค่าน้อยกว่านี้ = ต่ำกว่าเกณฑ์">ต่ำสุด</span><span>ชนิดช่อง</span><span></span></div>
     <div id="edCols" class="cols"></div>
+
     <div class="addrow">
       <select id="edLib"></select>
       <button class="btn" id="btnAddLib" type="button">+ เพิ่มจากคลัง</button>
@@ -192,7 +195,11 @@
     </details>
     <p class="hint">ค่าตั้งต้น = ค่าที่เติมให้ทุกแถวในหน้ากรอกอัตโนมัติ (เช่น น.น.กากอ้อย 100.00) ผู้กรอกแก้ทับได้ แถวที่มีแต่ค่าตั้งต้นจะนับเป็นแถวที่ยังไม่ได้กรอก</p>
 
-    <div class="grp">4 · แยกตามหม้อ (ไม่บังคับ)</div>
+        <div class="grp">4 · การเตือนเมื่อค่าเกินเกณฑ์</div>
+    <label class="chk"><input type="checkbox" id="edAlertOn"> เปิดการเตือน (แถบแดง/เสียงบนหน้าแผนก และส่งอีเมล) ใช้เกณฑ์ "ห้ามเกิน/ต่ำสุด" ของแต่ละคอลัมน์ข้างบน</label>
+    <label class="f">ส่งอีเมลถึง (คั่นด้วยจุลภาค ไม่เกิน 10 ที่อยู่ เว้นว่าง = ไม่ส่งอีเมล)<input type="text" id="edAlertMail" maxlength="400" placeholder="chem@example.com, qc@example.com"></label>
+    <label class="f">ข้อความท้ายคำเตือน<input type="text" id="edAlertNote" maxlength="100" placeholder="โปรดแจ้งชาวไร่ทันที"></label>
+    <div class="grp">5 · แยกตามหม้อ (ไม่บังคับ)</div>
     <label class="sw"><input type="checkbox" id="edUnitsOn"> ผลวิเคราะห์นี้แยกตามหม้อ (ผู้กรอกเลือกหม้อก่อนกรอก และจอแสดงแยกแต่ละหม้อ)</label>
     <div id="unitBox" hidden>
       <div class="two">
@@ -206,7 +213,7 @@
       <p class="hint">ลบหรือเปลี่ยนชื่อหม้อได้ การเปลี่ยนชื่อไม่ทำให้ข้อมูลเดิมหาย แต่การลบหม้อจะซ่อนข้อมูลของหม้อนั้น</p>
     </div>
 
-    <div class="grp">5 · แผนกที่แสดงเป็นค่าเริ่มต้น</div>
+    <div class="grp">6 · แผนกที่แสดงเป็นค่าเริ่มต้น</div>
     <div id="edDisplays" class="plist"></div>
     <p class="hint" id="edDispHint">ผู้ใช้ปลายทางยังเลือกผลวิเคราะห์อื่นเพิ่มเองได้ที่ Settings ของหน้าจอ</p>
 
