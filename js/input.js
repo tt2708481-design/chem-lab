@@ -126,7 +126,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
   const defOf = ci => { const c = cols()[ci]; return c && c.def != null && c.def !== '' ? String(c.def) : ''; };
   const isT = ci => isTimeCol(cols()[ci]);
   const rowFilled = r => r.some((v, ci) => ci > 0 && !isT(ci) && v !== '' && v.toUpperCase() !== mk() && v !== defOf(ci));
-  const blankRow = i => cols().map((c, ci) => (isTimeCol(c) ? (S.tpl.config.times || [])[i] || '' : ci === 0 ? (isIdx() ? String(i + 1) : '') : defOf(ci)));
+  const blankRow = i => cols().map((c, ci) => (isTimeCol(c) ? (S.tpl.config.times || [])[i] || '' : ci === 0 ? (isIdx() ? String(i + 1) : String((S.tpl.config.rowNames || [])[i] || '')) : defOf(ci)));
   const blank = n => Array.from({ length: n }, (_, i) => blankRow(i));
   const hasData = () => S.rows.some(rowFilled);
   const guard = async () => !S.dirty || BO.confirm('มีข้อมูลที่ยังไม่ได้บันทึกหรือเผยแพร่\nต้องการทิ้งการแก้ไขนี้และเปลี่ยนรายการหรือไม่?', { title: 'มีการแก้ไขที่ยังไม่ได้บันทึก', ok: 'ทิ้งและเปลี่ยน', danger: true });
@@ -326,7 +326,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
           (ci === 0 && isIdx() && !t ? ' readonly' : '') + ' autocomplete="off">';
         return '<td>' + (t ? '<div class="tcell">' + inp + '<button type="button" class="tnow" tabindex="-1" data-tr="' + ri + '" data-tc="' + ci + '" title="ใส่เวลาปัจจุบัน">' + icon('clock') + '</button></div>' : inp) + '</td>';
       }).join('') + '</tr>').join('') +
-      '</tbody><tfoot><tr class="summary">' + (hasRn() ? '<td class="rn"></td>' : '') + avgs().map(v => '<td><input class="cell" readonly value="' + esc(v) + '"></td>').join('') + '</tr></tfoot>';
+      '</tbody>' + (S.tpl.config.noSummary ? '' : '<tfoot><tr class="summary">' + (hasRn() ? '<td class="rn"></td>' : '') + avgs().map(v => '<td><input class="cell" readonly value="' + esc(v) + '"></td>').join('') + '</tr></tfoot>');
     check();
   }
   function check() {
@@ -396,7 +396,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
     const head = r => isHeader(r) && (!strict || r.some(v => v && tt.indexOf(v.toLowerCase()) >= 0));
     let k = 0; while (k < g.length && (head(g[k]) || (g[k].every(v => v === '') && g.slice(k).some(head)))) k++;
     g = g.slice(k);
-    while (g.length > 1 && SUMROW.test(g[g.length - 1][0] || '') && !normTime(g[g.length - 1][0])) g.pop();
+    while (!S.tpl.config.noSummary && g.length > 1 && SUMROW.test(g[g.length - 1][0] || '') && !normTime(g[g.length - 1][0])) g.pop();
     return g;
   };
   $('pv').addEventListener('paste', e => {
@@ -459,7 +459,7 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
   // ส่งเข้า backend: แถวที่ยังไม่ได้กรอก (ว่าง/มีแต่ค่าตั้งต้น) ส่งเป็น E ทั้งแถว เพื่อไม่ให้จอนับเป็นรอบที่มีผล
   const build = () => ({
     columns: cols().map(c => c.key),
-    rows: S.rows.map(r => { const f = rowFilled(r); return { t: 'data', c: r.map((v, i) => (i === 0 ? v : isT(i) ? v || mk() : (!f || v === '' || v.toUpperCase() === mk() ? mk() : v))) }; }).concat([{ t: 'summary', c: avgs() }]),
+    rows: S.rows.map(r => { const f = rowFilled(r); return { t: 'data', c: r.map((v, i) => (i === 0 ? v : isT(i) ? v || mk() : (!f || v === '' || v.toUpperCase() === mk() ? mk() : v))) }; }).concat(S.tpl.config.noSummary ? [] : [{ t: 'summary', c: avgs() }]),
     asOf: asOfVal(), asAuto: S.asAuto
   });
   async function send(act) {
@@ -473,7 +473,8 @@ table.pv tr.summary input.cell { color: var(--text); font-weight: 700; }
       S.dirty = false; setBackup(eid() + '|' + S.day, null);
       if (act === 'publish') {
         if (!r.unchanged) { if (!r.archived) S.pub[eid()] = now; S.info.liveAt = now; S.info.ver = r.version; S.info.asOf = tbl.asOf; }
-        msg(r.unchanged ? 'ข้อมูลเหมือนที่เผยแพร่ไว้แล้ว ไม่มีการเปลี่ยนแปลง' : r.archived ? 'บันทึกผลของวันที่ ' + fmtDay(r.day) + ' เข้าข้อมูลย้อนหลังแล้ว (จอวันนี้ไม่เปลี่ยน)' : 'เผยแพร่แล้ว (เวอร์ชัน ' + r.version + ') จอแสดงผลจะอัปเดตเอง', true);
+        msg(r.unchanged ? 'ข้อมูลเหมือนที่เผยแพร่ไว้แล้ว ไม่มีการเปลี่ยนแปลง' : r.archived ? 'บันทึกผลของวันที่ ' + fmtDay(r.day) + ' เข้าข้อมูลย้อนหลังแล้ว (จอวันนี้ไม่เปลี่ยน)' : 'เผยแพร่แล้ว (เวอร์ชัน ' + r.version + ') จอแสดงผลจะอัปเดตเอง' +
+          (r.alerts ? ' · ⚠ พบค่าเกินเกณฑ์ ' + r.alerts + ' รายการ' + (r.mailSent ? ' ส่งอีเมลแจ้งเตือนแล้ว ' + r.mailSent + ' รายการ' : '') + (r.mailError ? ' (ส่งอีเมลไม่สำเร็จ: ' + r.mailError + ')' : '') : ''), !r.mailError);
       } else { S.info.draftAt = now; msg('บันทึกร่างแล้ว', true); }
       head(); renderPicker(); loadDays();
     } catch (e) { msg(e.message, false); if (e.code === 'AUTH') showLogin(); }
