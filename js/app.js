@@ -237,7 +237,7 @@
         const d = num(v) - num(prow.c[ci]), dp = Math.max(decs(v), decs(prow.c[ci]));
         dl = d === 0 ? 'เท่ารอบ ' + esc(rowName(prow, l.table.rows.indexOf(prow))) : icon(d > 0 ? 'arrow-up' : 'arrow-down') + (d > 0 ? '+' : '') + d.toFixed(dp) + ' จากรอบ ' + esc(rowName(prow, l.table.rows.indexOf(prow)));
       }
-      tiles += '<div class="tile ' + (st ? 'st-' + st : '') + (chg ? ' chg' : '') + '"><div class="l">' + esc(c.label) + '</div><div class="v">' + (v === '' || v === marker(t) ? '—' : esc(v)) + '</div><div class="dl">' + dl + '</div></div>';
+      tiles += '<div class="tile ' + (st ? 'st-' + st : '') + (chg ? ' chg' : '') + '"><div class="l">' + esc(colTitle(c)) + '</div><div class="v">' + (v === '' || v === marker(t) ? '—' : esc(v)) + '</div><div class="dl">' + dl + '</div></div>';
     });
     return wrap('<span class="meta">รอบ ' + esc(rowName(row, l.table.rows.indexOf(row))) + '</span><span class="new" data-id="' + esc(id) + '" hidden>ใหม่</span>', '<div class="tiles">' + tiles + '</div>');
   }
@@ -262,7 +262,7 @@
   function tableHtml(id) {
     const t = tplOf(id), cols = t.config.columns, vr = visibleRows(id);
     const tr = (x, cls) => '<tr class="' + cls + '" data-ri="' + x.ri + '" data-id="' + esc(id) + '">' + rnTd(t, x) + x.r.c.map((v, ci) => '<td class="' + cellCls(t, id, x, v, ci) + '">' + esc(v) + '</td>').join('') + '</tr>';
-    return '<table class="dt"><thead><tr>' + rnTh(t) + cols.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody>' +
+    return '<table class="dt">' + theadHtml(cols, { lead: rnTh(t) }) + '<tbody>' +
       vr.list.map(x => tr(x, 'click')).join('') +
       (vr.list.length ? '' : '<tr><td colspan="' + (cols.length + (hasRn(t) ? 1 : 0)) + '" class="e" style="text-align:center">ไม่มีแถวที่ตรงกับเงื่อนไข</td></tr>') +
       vr.sums.map(x => tr(x, 'sum')).join('') + '</tbody></table>';
@@ -281,7 +281,7 @@
     const t = tplOf(DB.id);
     return '<section class="card"><div class="card-h"><h2>' + icon('trending-up') + 'แนวโน้มผลวิเคราะห์</h2><span class="sp"></span>' +
       (ids.length > 1 ? '<select id="dbTpl">' + ids.map(i => '<option value="' + esc(i) + '"' + (i === DB.id ? ' selected' : '') + '>' + esc(tplOf(i).name) + '</option>').join('') + '</select>' : '') +
-      '<select id="dbCol">' + cols.map(ci => '<option value="' + ci + '"' + (ci === DB.col ? ' selected' : '') + '>' + esc(t.config.columns[ci].label) + '</option>').join('') + '</select></div>' +
+      '<select id="dbCol">' + cols.map(ci => '<option value="' + ci + '"' + (ci === DB.col ? ' selected' : '') + '>' + esc(colTitle(t.config.columns[ci])) + '</option>').join('') + '</select></div>' +
       '<div class="card-b"><div class="chart-box"><canvas id="dbCanvas"></canvas></div></div></section>';
   }
 
@@ -333,7 +333,7 @@
     const pages = Math.max(1, Math.ceil(list.length / TB.size)); TB.page = Math.min(TB.page, pages);
     const s = (TB.page - 1) * TB.size, part = list.slice(s, s + TB.size);
     const tr = (x, cls) => '<tr class="' + cls + '" data-ri="' + x.ri + '" data-id="' + esc(TB.id) + '">' + rnTd(t, x) + x.r.c.map((v, ci) => '<td class="' + cellCls(t, TB.id, x, v, ci) + '">' + esc(v) + '</td>').join('') + '</tr>';
-    $('tbBody').innerHTML = '<div class="tw"><table class="dt"><thead><tr>' + rnTh(t) + cols.map((c, ci) => '<th class="sortable" data-ci="' + ci + '">' + esc(c.label) + (TB.col === ci ? (TB.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>' +
+    $('tbBody').innerHTML = '<div class="tw"><table class="dt">' + theadHtml(cols, { lead: rnTh(t), cell: (c, ci) => ({ cls: 'sortable', attrs: ' data-ci="' + ci + '"', html: esc(c.label) + (TB.col === ci ? (TB.dir > 0 ? ' ▲' : ' ▼') : '') }) }) + '<tbody>' +
       part.map(x => tr(x, 'click')).join('') + (part.length ? '' : '<tr><td colspan="' + (cols.length + (hasRn(t) ? 1 : 0)) + '" class="e" style="text-align:center">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td></tr>') + sums.map(x => tr(x, 'sum')).join('') + '</tbody></table></div>' +
       '<div class="pager"><span class="meta">แสดง ' + (list.length ? s + 1 : 0) + '–' + (s + part.length) + ' จาก ' + list.length + ' แถว</span><span class="sp"></span>' +
       '<select id="pgSize">' + [10, 15, 25, 50].map(n => '<option' + (n === TB.size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
@@ -363,7 +363,7 @@
   }
   function exportCsv() {
     const t = tplOf(TB.id), { list, sums } = tbRows(), q = s => '"' + String(s).replace(/"/g, '""') + '"';
-    const lines = [t.config.columns.map(c => q(c.label)).join(',')].concat(list.concat(sums).map(x => x.r.c.map(q).join(',')));
+    const lines = [t.config.columns.map(c => q(colTitle(c))).join(',')].concat(list.concat(sums).map(x => x.r.c.map(q).join(',')));
     const d = S.date ? new Date(S.date + 'T00:00') : new Date(), p = n => String(n).padStart(2, '0');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
@@ -389,11 +389,11 @@
     const opt = (r, sel) => r.map((x, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(rowName(x, i)) + '</option>').join('');
     v.innerHTML = '<section class="card"><div class="card-h"><h2>' + icon('chart-line') + 'กราฟและสถิติ</h2><span class="sp"></span><div class="tabs" id="cvType"><button type="button" data-ty="line" class="' + (CV.type === 'line' ? 'on' : '') + '">เส้น</button><button type="button" data-ty="bar" class="' + (CV.type === 'bar' ? 'on' : '') + '">แท่ง</button></div></div>' +
       '<div class="opts">' + (ids.length > 1 ? '<select id="cvTpl">' + ids.map(i => '<option value="' + esc(i) + '"' + (i === CV.id ? ' selected' : '') + '>' + esc(tplOf(i).name) + '</option>').join('') + '</select>' : '') +
-      cols.map(ci => '<label><input type="checkbox" class="cvc" value="' + ci + '"' + (CV.cols.includes(ci) ? ' checked' : '') + '> ' + esc(t.config.columns[ci].label) + '</label>').join('') +
+      cols.map(ci => '<label><input type="checkbox" class="cvc" value="' + ci + '"' + (CV.cols.includes(ci) ? ' checked' : '') + '> ' + esc(colTitle(t.config.columns[ci])) + '</label>').join('') +
       '<span class="sp"></span><label>ตั้งแต่ <select id="cvFrom">' + opt(rows, CV.from) + '</select></label><label>ถึง <select id="cvTo">' + opt(rows, CV.to == null ? rows.length - 1 : CV.to) + '</select></label></div>' +
       '<div class="opts"><button class="btn" id="cvAll" type="button">เลือกทั้งหมด</button><button class="btn" id="cvNone" type="button">เหลือค่าเดียว</button><span class="meta">เลือกอยู่ ' + CV.cols.length + ' จาก ' + cols.length + ' ค่า</span><span class="sp"></span>' +
       (CV.cols.length > 1 ? '<div class="tabs" id="cvMode"><button type="button" data-m="one" class="' + (split ? '' : 'on') + '">รวมกราฟเดียว</button><button type="button" data-m="split" class="' + (split ? 'on' : '') + '">แยกกราฟ</button></div>' : '') + '</div>' +
-      '<div class="card-b">' + (split ? '<div class="chart-grid">' + CV.cols.map((ci, k) => '<div class="chart-cell"><b>' + esc(t.config.columns[ci].label) + '</b><div class="chart-box sm"><canvas id="cvm' + k + '"></canvas></div></div>').join('') + '</div>'
+      '<div class="card-b">' + (split ? '<div class="chart-grid">' + CV.cols.map((ci, k) => '<div class="chart-cell"><b>' + esc(colTitle(t.config.columns[ci])) + '</b><div class="chart-box sm"><canvas id="cvm' + k + '"></canvas></div></div>').join('') + '</div>'
         : '<div class="chart-box"><canvas id="cvCanvas"></canvas></div>' + (CV.cols.length > 3 ? '<p class="hint">แต่ละเส้นใช้สเกลของตัวเอง ชี้ที่กราฟเพื่อดูค่าจริง</p>' : '')) + '<div class="stats" id="cvStats"></div><p class="hint" style="margin-top:10px">สถิติคำนวณจากแถวที่มีค่าตัวเลขในช่วงที่เลือก (ไม่รวมค่า E และช่องว่าง) ไม่ใช่ค่าเฉลี่ยของแผนกเคมี</p></div></section>';
     $('cvType').querySelectorAll('button').forEach(b => b.onclick = () => { CV.type = b.dataset.ty; render(); });
     if ($('cvTpl')) $('cvTpl').onchange = e => { CV.id = e.target.value; CV.cols = []; CV.from = 0; CV.to = null; render(); };
@@ -411,7 +411,7 @@
     $('cvStats').innerHTML = CV.cols.map(ci => {
       const vals = sel.map(r => num(r.c[ci])).filter(x => x !== null), dp = Math.max.apply(null, sel.map(r => decs(r.c[ci])));
       const f = n => n.toFixed(dp);
-      return '<div class="stat"><b>' + esc(t.config.columns[ci].label) + '</b><dl><dt>จำนวนค่า</dt><dd>' + vals.length + '</dd><dt>ต่ำสุด</dt><dd>' + (vals.length ? f(Math.min.apply(null, vals)) : '—') + '</dd><dt>สูงสุด</dt><dd>' + (vals.length ? f(Math.max.apply(null, vals)) : '—') + '</dd><dt>เฉลี่ย</dt><dd>' + (vals.length ? f(vals.reduce((a, b) => a + b, 0) / vals.length) : '—') + '</dd></dl></div>';
+      return '<div class="stat"><b>' + esc(colTitle(t.config.columns[ci])) + '</b><dl><dt>จำนวนค่า</dt><dd>' + vals.length + '</dd><dt>ต่ำสุด</dt><dd>' + (vals.length ? f(Math.min.apply(null, vals)) : '—') + '</dd><dt>สูงสุด</dt><dd>' + (vals.length ? f(Math.max.apply(null, vals)) : '—') + '</dd><dt>เฉลี่ย</dt><dd>' + (vals.length ? f(vals.reduce((a, b) => a + b, 0) / vals.length) : '—') + '</dd></dl></div>';
     }).join('');
   }
 
@@ -422,12 +422,12 @@
     const css = getComputedStyle(document.documentElement), c = n => css.getPropertyValue(n).trim();
     const base = [c('--cyan'), c('--blue'), c('--warn'), c('--ok'), '#a78bfa', '#f472b6', '#fb923c', '#2dd4bf', '#f87171', '#a3e635'], pal = cols.map((_, k) => base[(k + (o.color || 0)) % base.length]), muted = c('--muted'), gridc = 'rgba(138,164,196,.16)', bar = o.type === 'bar';
     const scales = { x: { ticks: { color: muted }, grid: { color: gridc } } };
-    cols.forEach((ci, k) => { scales['y' + k] = { display: cols.length <= 3 || k === 0, position: k % 2 ? 'right' : 'left', ticks: { display: cols.length <= 3, color: cols.length > 1 ? pal[k] : muted }, grid: { color: gridc, drawOnChartArea: k === 0 }, title: { display: cols.length > 1 && cols.length <= 3, text: t.config.columns[ci].label, color: pal[k] } }; });
+    cols.forEach((ci, k) => { scales['y' + k] = { display: cols.length <= 3 || k === 0, position: k % 2 ? 'right' : 'left', ticks: { display: cols.length <= 3, color: cols.length > 1 ? pal[k] : muted }, grid: { color: gridc, drawOnChartArea: k === 0 }, title: { display: cols.length > 1 && cols.length <= 3, text: colTitle(t.config.columns[ci]), color: pal[k] } }; });
     Chart.defaults.font.family = "'Sarabun', sans-serif";
     CH[cid] = new Chart(cv, {
       type: bar ? 'bar' : 'line',
       data: { labels: sel.map((r, i) => rowName(r, i + a)), datasets: cols.map((ci, k) => ({
-        label: t.config.columns[ci].label, data: sel.map(r => num(r.c[ci])), yAxisID: 'y' + k,
+        label: colTitle(t.config.columns[ci]), data: sel.map(r => num(r.c[ci])), yAxisID: 'y' + k,
         borderColor: pal[k], backgroundColor: bar ? pal[k] + 'aa' : pal[k] + '22', fill: !bar && cols.length === 1, tension: .3, borderWidth: 2, spanGaps: false,
         pointBackgroundColor: pal[k], pointRadius: sel.map((_, i) => (o.hi === i + a ? 8 : 3.5)) })) },
       options: { responsive: true, maintainAspectRatio: false, animation: { duration: 450 }, interaction: { mode: 'index', intersect: false },
@@ -441,12 +441,12 @@
     const t = tplOf(id), l = liveOf(id); if (!l) return;
     const row = l.table.rows[ri]; if (!row) return;
     $('dtTitle').textContent = t.name + ' · ' + (row.t === 'data' ? (hasRn(t) ? 'ลำดับ ' + (ri + 1) + (row.c[0] ? ' · ' + row.c[0] : '') : row.c[0]) : row.c[0]);
-    $('dtGrid').innerHTML = t.config.columns.map((c, ci) => { const v = row.c[ci], st = ci ? stOf(t, ci, v) : ''; return '<div class="tile ' + (st ? 'st-' + st : '') + '"><div class="l">' + esc(c.label) + '</div><div class="v" style="font-size:1.6rem">' + (v === '' ? '—' : esc(v)) + '</div></div>'; }).join('');
+    $('dtGrid').innerHTML = t.config.columns.map((c, ci) => { const v = row.c[ci], st = ci ? stOf(t, ci, v) : ''; return '<div class="tile ' + (st ? 'st-' + st : '') + '"><div class="l">' + esc(colTitle(c)) + '</div><div class="v" style="font-size:1.6rem">' + (v === '' ? '—' : esc(v)) + '</div></div>'; }).join('');
     const cols = numCols(id), hi = row.t === 'data' ? l.table.rows.slice(0, ri).filter(r => r.t === 'data').length : null;
     const box = $('dtCanvas').closest('.chart-box');
     $('dtCol').parentNode.hidden = box.hidden = !cols.length;
     if (cols.length) {
-      $('dtCol').innerHTML = cols.map(ci => '<option value="' + ci + '">' + esc(t.config.columns[ci].label) + '</option>').join('');
+      $('dtCol').innerHTML = cols.map(ci => '<option value="' + ci + '">' + esc(colTitle(t.config.columns[ci])) + '</option>').join('');
       const draw = () => drawChart('dtCanvas', id, [+$('dtCol').value], { hi });
       $('dtCol').onchange = draw; dlg('dlgDetail').showModal(); draw();
     } else dlg('dlgDetail').showModal();
