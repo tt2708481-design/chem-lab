@@ -10,7 +10,7 @@
   const miss = NEED.filter(id => !document.getElementById(id));
   if (miss.length) { fatal('ไฟล์ admin.html ไม่ตรงกับ admin.js (ขาด: ' + miss.join(', ') + ')\nกรุณาวางทับให้ครบชุดเดียวกัน: admin.html, css/admin.css, js/admin.js, js/api.js แล้วกด Ctrl+F5'); return; }
   BO.init();
-  const NEED_VER = 8;      // เวอร์ชัน Apps Script ขั้นต่ำที่หน้านี้ต้องใช้ (ping → codeVersion)
+  const NEED_VER = 9;      // เวอร์ชัน Apps Script ขั้นต่ำที่หน้านี้ต้องใช้ (ping → codeVersion)
   const $ = id => document.getElementById(id);
   const esc = BO.esc;
   if (typeof ICONS !== 'undefined') Object.assign(ICONS, {
@@ -29,7 +29,7 @@
   const SUM_RE = /^(เฉลี่ย|ค่าเฉลี่ย|รวม|average|avg|total|sum)/i;
   const UNIT_RE = /^(.*[ก-๙].*?)\s+(\d+)$/;
   const NO_RE = /^(no\.?|ลำดับ(ที่)?)$/i;
-  const KEY_RE = /^(stk\.?\s*no\.?|เวลา|time|รอบเวลา|วันที่|วัน-เดือน-ปี|รายการ|ตัวอย่าง)$/i;
+  const KEY_RE = /^(stk\.?\s*no\.?|เวลา|time|รอบเวลา|วันที่|วัน-เดือน-ปี|รายการ|ตัวอย่าง|ชนิด\S{0,12})$/i;
   const isTimeV = v => /:/.test(v) && !!normTime(v);
   const MAX_COLS = 40;
   const libKey = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -83,14 +83,20 @@
     while (hdrCont(rows[bottom + 1])) hdr.push(++bottom);
     const meta = [].concat.apply([], rows.slice(0, hdr[0])).filter(Boolean);
 
-    const data = []; let summary = null;
+    const data = []; let summary = null, sIdx = -1;
     for (let i = bottom + 1; i < rows.length; i++) {
       const r = rows[i];
       if (numbered ? isInt(r[0]) : !SUM_RE.test(r[0])) { data.push(r); continue; }
       if (numbered && r[0] === '' && rows.slice(i + 1).some(x => isInt(x[0]))) continue;   // แถวย่อยของตัวอย่างเดียวกัน (เช่น ซ้ำที่ 2)
       if (r[0] !== '') summary = SUM_RE.test(r[0]) ? r : null;
       else if (r.some(isNumS)) summary = r;
-      break;
+      sIdx = i; break;
+    }
+    // ตารางแบบรายงานสรุป: มีแถว "รวม" แล้วยังมีแถวข้อความต่อท้าย (เช่น % สิ่งปนเปื้อน) = ทุกแถวเป็นข้อมูล ไม่ต้องมีแถวสรุปเฉลี่ยของระบบ
+    let report = false;
+    if (!numbered && summary && sIdx >= 0) {
+      const tail = rows.slice(sIdx + 1).filter(r => r.some(v => v !== ''));
+      if (tail.length && tail.every(r => r[0] !== '' && !isTimeV(r[0]) && !isNumS(r[0]))) { data.push(summary); tail.forEach(r => data.push(r)); summary = null; report = true; }
     }
 
     // ชั้นหัวเรื่องเหนือแถวหลัก: ไม่เอาค่าตัวเลขและป้ายที่ลงท้ายด้วย ":" (เช่น Factor A : 0) มาต่อเป็นชื่อคอลัมน์
@@ -109,11 +115,12 @@
       const cur = [], seenIn = [];
       for (let ci = 1; ci < W; ci++) {
         const leaf = libKey(lab(ci)), hasData = data.some(r => !isE(r[ci]));
+        if (!leaf && !hasData) { grpOf[ci] = []; continue; }          // คอลัมน์ว่าง (ไม่ถูกสร้างเป็นฟิลด์) ไม่ตัดกลุ่ม
         const g = [];
         for (let k = 0; k < nGrp; k++) {
           const t = cellAt(grpRows[k], ci);
           if (t) { cur[k] = t; for (let j = k + 1; j < nGrp; j++) cur[j] = ''; seenIn[k] = {}; }
-          else if (cur[k] && (!leaf && !hasData || prefix[leaf] || (seenIn[k] && seenIn[k][leaf]))) { cur[k] = ''; for (let j = k + 1; j < nGrp; j++) cur[j] = ''; }
+          else if (cur[k] && (prefix[leaf] || (seenIn[k] && seenIn[k][leaf]))) { cur[k] = ''; for (let j = k + 1; j < nGrp; j++) cur[j] = ''; }
           g.push(cur[k] || '');
           if (cur[k] && seenIn[k]) seenIn[k][leaf] = 1;
         }
@@ -147,7 +154,7 @@
       columns.push({ label, grp, avg, dec, def, text: textual, time });
     }
     if (!columns.length) return { error: 'ไม่พบคอลัมน์ผลวิเคราะห์' };
-    if (columns.every(c => c.grp.length && c.grp[0] === columns[0].grp[0])) {      // ชั้นบนมีชื่อเดียวคลุมทั้งตาราง = ชื่อเรื่อง
+    if (nGrp && grpRows[0] < anchor && columns.every(c => c.grp.length && c.grp[0] === columns[0].grp[0])) {      // ชั้นบนมีชื่อเดียวคลุมทั้งตาราง = ชื่อเรื่อง
       meta.unshift(columns[0].grp[0]); columns.forEach(c => { c.grp = c.grp.slice(1); });
     }
     const total = columns.length;
@@ -163,7 +170,7 @@
     const ignored = meta.filter(m => m !== nameHint && !(unitM && m === unitM[0]));
     return { firstLabel, firstTime, rowStyle: numbered ? 'number' : 'blank', rowCount: data.length ? Math.min(100, data.length) : 15, noData: !data.length,
       summaryLabel: sumLabel, sumWasTotal, hasSummary: !!summary, columns, times: times.slice(0, 100),
-      truncated: total - columns.length, skipped, nameHint: nameHint.slice(0, 60), unit: unitM ? { label: unitM[1], n: +unitM[2] } : null, ignored, headerRows: hdr.length, groups: nGrp };
+      truncated: total - columns.length, skipped, nameHint: nameHint.slice(0, 60), unit: unitM ? { label: unitM[1], n: +unitM[2] } : null, ignored, headerRows: hdr.length, groups: nGrp, noSummary: report, rowNames: report ? data.map(r => r[0].slice(0, 40)) : [] };
   }
   // </PARSE>
   const D = { templates: [], columns: [], displays: [], categories: [] };
@@ -487,9 +494,11 @@
     document.querySelector('input[name=edStyle][value=' + style + ']').checked = true;
     const cols = c.columns || [];
     $('edFirstLabel').value = cols[0] ? cols[0].label : 'NO.';
-    ED.cols = cols.slice(1).map(x => ({ key: x.key, label: x.label, grp: Array.isArray(x.grp) ? x.grp.slice() : [], type: x.type, dec: x.dec == null ? null : x.dec, avg: x.avg !== false, def: x.def == null ? '' : String(x.def) }));
+    ED.cols = cols.slice(1).map(x => ({ key: x.key, label: x.label, grp: Array.isArray(x.grp) ? x.grp.slice() : [], type: x.type, dec: x.dec == null ? null : x.dec, avg: x.avg !== false, def: x.def == null ? '' : String(x.def), lim: limOf(c, x.key) }));
     ED.firstType = cols[0] && cols[0].type;
     $('edTimes').value = (c.times || []).map(v => v || '-').join(', ');
+    $('edNoSum').checked = !!c.noSummary; $('edRowNames').value = (c.rowNames || []).join('\n');
+    const al = c.alert || {}; $('edAlertOn').checked = !!al.on; $('edAlertMail').value = (al.emails || []).join(', '); $('edAlertNote').value = al.note || '';
     $('edPaste').value = ''; ED.paste = null; $('edPasteInfo').innerHTML = ''; $('edPasteActs').hidden = true;
     $('edRows').value = c.rowCount || 15;
     $('edSumLabel').value = (c.summaryLabels && c.summaryLabels[0]) || 'เฉลี่ย';
@@ -512,6 +521,8 @@
       '<input class="c-grp" type="text" maxlength="130" value="' + esc((c.grp || []).join(' | ')) + '" placeholder="ไม่มี" title="กลุ่มหัวตารางที่คร่อมหลายคอลัมน์ (คอลัมน์ติดกันที่ชื่อกลุ่มเหมือนกันจะรวมเป็นหัวเดียว) ถ้ามี 2 ชั้นให้คั่นด้วย |">' +
       '<input class="c-decv" type="number" min="0" max="6" step="1" value="' + (c.dec == null ? '' : c.dec) + '" placeholder="อัตโนมัติ"' + (isTimeCol(c) ? ' disabled' : '') + '>' +
       '<input class="c-defv" type="text" maxlength="20" value="' + esc(c.def || '') + '" placeholder="ไม่มี">' +
+      '<input class="c-max" type="text" inputmode="decimal" maxlength="12" value="' + esc(c.lim && c.lim.max != null ? c.lim.max : '') + '" placeholder="–">' +
+      '<input class="c-min" type="text" inputmode="decimal" maxlength="12" value="' + esc(c.lim && c.lim.min != null ? c.lim.min : '') + '" placeholder="–">' +
       '<select class="c-kind" title="ชนิดช่อง">' + [['avg', 'เฉลี่ย'], ['noavg', 'ไม่เฉลี่ย'], ['time', 'เวลา']].map(k => '<option value="' + k[0] + '"' + (k[0] === kindOf(c) ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select>' +
       '<span class="acts"><button class="ib" data-a="up" type="button" title="เลื่อนขึ้น">' + icon('arrow-up') + '</button><button class="ib" data-a="down" type="button" title="เลื่อนลง">' + icon('arrow-down') + '</button>' +
       '<button class="ib" data-a="del" type="button" title="เอาออก">' + icon('x') + '</button></span></div>').join('')
@@ -523,6 +534,7 @@
     const c = ED.cols[+row.dataset.i], t = e.target;
     if (t.classList.contains('c-label')) { c.label = t.value; row.querySelector('.c-kind').value = kindOf(c); row.querySelector('.c-decv').disabled = isTimeCol(c); }
     else if (t.classList.contains('c-grp')) c.grp = t.value.split('|').map(clean).filter(Boolean).slice(0, 2);
+    else if (t.classList.contains('c-max') || t.classList.contains('c-min')) { c.lim = c.lim || {}; c.lim[t.classList.contains('c-max') ? 'max' : 'min'] = t.value.trim(); }
     else if (t.classList.contains('c-decv')) c.dec = t.value === '' ? null : +t.value;
     else if (t.classList.contains('c-defv')) c.def = t.value;
     else if (t.classList.contains('c-kind')) { c.type = t.value === 'time' ? 'time' : 'num'; c.avg = t.value === 'avg'; row.querySelector('.c-decv').disabled = t.value === 'time'; }
@@ -609,6 +621,7 @@
       document.querySelector('input[name=edStyle][value=' + r.rowStyle + ']').checked = true;
       $('edFirstLabel').value = r.firstLabel; ED.firstType = r.firstTime ? 'time' : undefined;
       $('edRows').value = r.rowCount; $('edSumLabel').value = r.summaryLabel;
+      $('edNoSum').checked = !!r.noSummary; $('edRowNames').value = (r.rowNames || []).join('\n');
       $('edTimes').value = r.times.map(v => v || '-').join(', ');
     } else {
       const have = {}; ED.cols.forEach(c => { have[gkey(c) + '#' + libNorm(c.label)] = 1; });
@@ -630,6 +643,11 @@
   }));
 
   // ---------- บันทึกผลวิเคราะห์ ----------
+  // เกณฑ์ที่เก็บเป็นช่วงปกติ [min,max] (±1e15 = ไม่กำหนดด้านนั้น)
+  function limOf(c, key) {
+    const l = c.limits && c.limits[key] && c.limits[key].ok; if (!l) return { min: '', max: '' };
+    return { min: l[0] > -1e14 ? String(l[0]) : '', max: l[1] < 1e14 ? String(l[1]) : '' };
+  }
   function collect() {
     const on = $('edUnitsOn').checked;
     const p = {
@@ -637,8 +655,10 @@
       rowStyle: styleVal(), firstLabel: $('edFirstLabel').value.trim(),
       firstType: firstIsTime() ? 'time' : looksTime($('edFirstLabel').value) ? 'num' : undefined,
       times: readTimes().map(normTime),
-      columns: ED.cols.map(c => ({ key: c.key, label: (c.label || '').trim(), grp: (c.grp || []).map(clean).filter(Boolean).slice(0, 2), type: isTimeCol(c) ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: isTimeCol(c) ? null : c.dec, avg: c.avg && !isTimeCol(c), def: isTimeCol(c) ? '' : (c.def || '').trim() })),
+      columns: ED.cols.map(c => ({ key: c.key, label: (c.label || '').trim(), grp: (c.grp || []).map(clean).filter(Boolean).slice(0, 2), lim: { min: c.lim ? c.lim.min : '', max: c.lim ? c.lim.max : '' }, type: isTimeCol(c) ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: isTimeCol(c) ? null : c.dec, avg: c.avg && !isTimeCol(c), def: isTimeCol(c) ? '' : (c.def || '').trim() })),
       rowCount: +$('edRows').value, summaryLabel: $('edSumLabel').value.trim(),
+      noSummary: $('edNoSum').checked, rowNames: $('edRowNames').value.split('\n').map(x => x.trim()),
+      alert: { on: $('edAlertOn').checked, emails: $('edAlertMail').value.trim(), note: $('edAlertNote').value.trim() },
       unitLabel: on ? $('edUnitLabel').value.trim() : '',
       units: on ? ED.units.filter(u => u.label.trim()).map(u => ({ key: u.key, label: u.label.trim() })) : [],
       displays: [].map.call($('edDisplays').querySelectorAll('input:checked'), x => x.value)
@@ -712,7 +732,7 @@
   function importPayload() {
     const r = IM.res, columns = toColumns(r, []);
     const on = $('imUnitOn').checked, ul = $('imUnitLabel').value.trim() || 'หม้อ', n = Math.max(1, Math.min(40, +$('imUnitCount').value || 1));
-    return { rowStyle: r.rowStyle, firstLabel: r.firstLabel, firstType: r.firstTime ? 'time' : undefined, times: r.times, columns, rowCount: r.rowCount, summaryLabel: r.summaryLabel,
+    return { rowStyle: r.rowStyle, firstLabel: r.firstLabel, firstType: r.firstTime ? 'time' : undefined, times: r.times, columns, rowCount: r.rowCount, summaryLabel: r.summaryLabel, noSummary: !!r.noSummary, rowNames: r.rowNames || [],
       unitLabel: on ? ul : '', units: on ? Array.from({ length: n }, (_, i) => ({ label: ul + ' ' + (i + 1) })) : [] };
   }
   // ตรวจก่อนสร้าง: ปุ่มกดได้เสมอ ถ้ายังไม่พร้อมจะบอกว่าขาดอะไร
