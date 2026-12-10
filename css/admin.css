@@ -72,7 +72,7 @@
 .bdg { font-size: .72rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
 .bdg.k { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 
-.colhead, .crow { display: grid; grid-template-columns: 28px minmax(150px, 1fr) 130px 120px 112px auto; gap: 8px; align-items: center; }
+.colhead, .crow { display: grid; grid-template-columns: 28px minmax(140px, 1fr) minmax(120px, .8fr) 120px 110px 112px auto; gap: 8px; align-items: center; }
 .colhead { padding: 0 8px; color: var(--muted); font-size: .8rem; }
 .cols { display: grid; gap: 8px; }
 .crow { padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf2); }
@@ -230,3 +230,5 @@ div.cat-card:focus-visible { border-color: var(--ink); box-shadow: 0 0 0 3px rgb
 #catTitle.editable:hover { border-bottom-color: var(--ink); }
 .sugg { margin: 0 2px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; color: var(--text); cursor: pointer; font: inherit; font-weight: 600; }
 .sugg:hover { background: var(--ink); color: var(--on-ink); }
+table.prev th.gh, table.prev th.hl { text-align: center; }
+table.prev thead.grp th { border-bottom: 1px solid var(--line); }
