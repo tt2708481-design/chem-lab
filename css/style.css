@@ -363,3 +363,45 @@ table.pv .k-empty input.cell { background: rgba(150,182,163,.07); }
 .dt thead.grp th.rn.rn { border-left: 0; }
 
 .dt td { white-space: nowrap; }
+
+/* ===== แถบเตือนค่าเกินเกณฑ์ ===== */
+.alertbar { margin: 0 0 14px; border-radius: 14px; border: 2px solid #ef4444; background: color-mix(in srgb, #ef4444 14%, var(--surf, #111)); padding: 12px 16px; animation: alpulse 1.6s ease-in-out infinite; }
+.alertbar[hidden] { display: none; }
+@keyframes alpulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #ef4444 28%, transparent); } }
+.alertbar .al-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; }
+.alertbar .al-h .ic { color: #ef4444; width: 22px; height: 22px; }
+.alertbar .al-h span { flex: 1; font-weight: 600; }
+.alertbar ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.alertbar li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #ef4444 10%, transparent); }
+.alertbar .al-t { flex: 1; font-weight: 700; min-width: 220px; }
+.alertbar li em { font-style: normal; color: var(--muted); font-size: .85rem; }
+body.tv .alertbar { font-size: 1.5rem; }
+/* ===== หน้ารายคัน ===== */
+.tks { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; padding: 14px; }
+.tk { border: 1px solid var(--line); border-radius: 14px; background: var(--surf2, transparent); overflow: hidden; }
+.tk.bad { border: 2px solid #ef4444; }
+.tk > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.tk .tm { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.tk .tb-ok { color: #22c55e; font-size: .85rem; margin-left: auto; }
+.tk .tb-bad { color: #ef4444; font-weight: 700; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.tk .tb-bad .ic { width: 18px; height: 18px; }
+.tkbs { display: grid; gap: 0; }
+.tkb { padding: 10px 14px; border-top: 1px solid var(--line); }
+.tkb:first-child { border-top: 0; }
+.tkt { font-size: .8rem; letter-spacing: .04em; color: var(--muted); }
+.tkb .plate { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.tkb .plate .ic { width: 22px; height: 22px; color: var(--muted); }
+.tkb .plate b { font-size: 1.35rem; }
+.tkb .plate .q { color: var(--muted); font-size: .85rem; }
+.chips2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.chip2 { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.chip2 span { display: block; font-size: .75rem; color: var(--muted); }
+.chip2 b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.chip2 em { display: block; font-style: normal; font-size: .75rem; }
+.chip2.ok { border-color: #22c55e; }
+.chip2.warn { border-color: #f59e0b; }
+.chip2.crit { border: 2px solid #ef4444; background: color-mix(in srgb, #ef4444 16%, transparent); }
+.chip2.crit b, .chip2.crit em { color: #ef4444; }
+body.tv .tks { grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); }
+body.tv .tk .tm { font-size: 2.2rem; } body.tv .tkb .plate b { font-size: 2rem; } body.tv .chip2 b { font-size: 1.8rem; }
+@media (max-width: 520px) { .tks { grid-template-columns: 1fr; padding: 10px; } }
