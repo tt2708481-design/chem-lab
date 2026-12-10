@@ -32,6 +32,7 @@
     <nav class="nav" id="nav">
       <a href="#dashboard" data-view="dashboard"><i data-i="layout-dashboard"></i><span>Dashboard ภาพรวม</span></a>
       <a href="#live" data-view="live"><i data-i="activity"></i><span>ผลวิเคราะห์แบบ Real-time</span></a>
+      <a href="#trucks" data-view="trucks" hidden><i data-i="truck"></i><span>รายคัน / ตามรอบ</span></a>
       <a href="#table" data-view="table"><i data-i="table-2"></i><span>ตารางผลวิเคราะห์</span></a>
       <a href="#chart" data-view="chart"><i data-i="chart-line"></i><span>กราฟและสถิติ</span></a>
       <div class="nav-sep"></div>
@@ -71,6 +72,7 @@
       <div class="seg" id="seg">
         <button type="button" data-seg="dashboard"><i data-i="layout-dashboard"></i><span>Dashboard</span></button>
         <button type="button" data-seg="cards"><i data-i="layout-grid"></i><span>การ์ด</span></button>
+        <button type="button" data-seg="trucks" hidden><i data-i="truck"></i><span>รายคัน</span></button>
         <button type="button" data-seg="table"><i data-i="table-2"></i><span>ตาราง</span></button>
         <button type="button" data-seg="chart"><i data-i="chart-line"></i><span>กราฟ</span></button>
       </div>
@@ -91,6 +93,7 @@
       <span class="daybar-n" id="hNote" role="status"></span>
     </div>
 
+    <div class="alertbar" id="alertBar" role="alert" hidden></div>
     <main class="view" id="view" aria-live="polite"></main>
   </div>
 </div>
