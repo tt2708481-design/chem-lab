@@ -10,7 +10,7 @@
   const miss = NEED.filter(id => !document.getElementById(id));
   if (miss.length) { fatal('ไฟล์ admin.html ไม่ตรงกับ admin.js (ขาด: ' + miss.join(', ') + ')\nกรุณาวางทับให้ครบชุดเดียวกัน: admin.html, css/admin.css, js/admin.js, js/api.js แล้วกด Ctrl+F5'); return; }
   BO.init();
-  const NEED_VER = 6;      // เวอร์ชัน Apps Script ขั้นต่ำที่หน้านี้ต้องใช้ (ping → codeVersion)
+  const NEED_VER = 8;      // เวอร์ชัน Apps Script ขั้นต่ำที่หน้านี้ต้องใช้ (ping → codeVersion)
   const $ = id => document.getElementById(id);
   const esc = BO.esc;
   if (typeof ICONS !== 'undefined') Object.assign(ICONS, {
@@ -32,6 +32,7 @@
   const KEY_RE = /^(stk\.?\s*no\.?|เวลา|time|รอบเวลา|วันที่|วัน-เดือน-ปี|รายการ|ตัวอย่าง)$/i;
   const isTimeV = v => /:/.test(v) && !!normTime(v);
   const MAX_COLS = 40;
+  const libKey = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
   // ข้อความคั่นด้วย Tab จาก Excel: ช่องที่มีขึ้นบรรทัดใหม่ในเซลล์จะถูกครอบด้วย "..."
   function splitTsv(text) {
@@ -78,7 +79,8 @@
     const hdr = [anchor];
     for (let i = anchor - 1; i >= 0 && hdr.length < 3; i--) { if (rows[i][0] === '' && rows[i].some(v => v !== '')) hdr.unshift(i); else break; }
     let bottom = anchor;
-    while (rows[bottom + 1] && rows[bottom + 1][0] === '' && textRow(rows[bottom + 1])) hdr.push(++bottom);
+    const hdrCont = r => r && textRow(r) && (r[0] === '' || (!SUM_RE.test(r[0]) && !isTimeV(r[0]) && !isNumS(r[0]) && r.slice(1).some(v => v !== '' && !isE(v))));
+    while (hdrCont(rows[bottom + 1])) hdr.push(++bottom);
     const meta = [].concat.apply([], rows.slice(0, hdr[0])).filter(Boolean);
 
     const data = []; let summary = null;
@@ -92,8 +94,34 @@
     }
 
     // ชั้นหัวเรื่องเหนือแถวหลัก: ไม่เอาค่าตัวเลขและป้ายที่ลงท้ายด้วย ":" (เช่น Factor A : 0) มาต่อเป็นชื่อคอลัมน์
-    const lab = ci => hdr.map(i => (i < anchor && (isNumS(rows[i][ci]) || /:$/.test(rows[i][ci])) ? '' : rows[i][ci])).filter(Boolean).join(' ');
-    const firstLabel = (rows[anchor][0] || (numbered ? 'NO.' : 'รายการ')).slice(0, 30);
+    const cellAt = (i, ci) => (i < anchor && (isNumS(rows[i][ci]) || /:$/.test(rows[i][ci])) ? '' : rows[i][ci]);
+    // ชั้นกลุ่ม: ชั้นบนที่เซลล์น้อยมาก (เซลล์รวม) เทียบกับชั้นถัดไป เช่น "น้ำหนักอ้อยสด (กก.)" คร่อมหลายคอลัมน์
+    const cnt = i => { let n = 0; for (let ci = 1; ci < W; ci++) if (cellAt(i, ci)) n++; return n; };
+    let nGrp = 0;
+    while (nGrp < 2 && nGrp < hdr.length - 1 && cnt(hdr[nGrp]) >= 1 && cnt(hdr[nGrp]) * 2 <= cnt(hdr[nGrp + 1])) nGrp++;
+    const leafRows = hdr.slice(nGrp), grpRows = hdr.slice(0, nGrp);
+    const lab = ci => leafRows.map(i => cellAt(i, ci)).filter(Boolean).join(' ');
+    const firstLabel = (hdr.map(i => rows[i][0]).filter(Boolean).join(' ') || (numbered ? 'NO.' : 'รายการ')).slice(0, 30);
+    // ชื่อกลุ่มของแต่ละคอลัมน์ (เซลล์ที่รวมใน Excel จะมีข้อความแค่เซลล์แรก ให้ลากไปทางขวา)
+    // หยุดลากเมื่อ: คอลัมน์ว่างคั่น | ชื่อคอลัมน์ซ้ำกับคอลัมน์นำหน้าที่ไม่มีกลุ่ม (เช่น ทะเบียนรถ ที่ซ้ำเป็นชุด ๆ) | ชื่อซ้ำในกลุ่มเดียวกัน
+    const grpOf = [], prefix = {};
+    if (nGrp) {
+      const cur = [], seenIn = [];
+      for (let ci = 1; ci < W; ci++) {
+        const leaf = libKey(lab(ci)), hasData = data.some(r => !isE(r[ci]));
+        const g = [];
+        for (let k = 0; k < nGrp; k++) {
+          const t = cellAt(grpRows[k], ci);
+          if (t) { cur[k] = t; for (let j = k + 1; j < nGrp; j++) cur[j] = ''; seenIn[k] = {}; }
+          else if (cur[k] && (!leaf && !hasData || prefix[leaf] || (seenIn[k] && seenIn[k][leaf]))) { cur[k] = ''; for (let j = k + 1; j < nGrp; j++) cur[j] = ''; }
+          g.push(cur[k] || '');
+          if (cur[k] && seenIn[k]) seenIn[k][leaf] = 1;
+        }
+        const path = []; for (let k = 0; k < nGrp; k++) { if (!g[k]) break; path.push(g[k]); }
+        if (!path.length && leaf) prefix[leaf] = 1;
+        grpOf[ci] = path;
+      }
+    }
     const firstTime = !numbered && (looksTime(firstLabel) || (data.length > 0 && data.every(r => isE(r[0]) || isTimeV(r[0]))&& data.some(r => isTimeV(r[0]))));
     // ค่าตั้งต้น: คอลัมน์ที่ทุกแถวเป็นค่าเดียวกัน และมีแถวที่คอลัมน์อื่น (ที่ไม่ใช่ค่าตั้งต้น) เป็น E/ว่างทั้งหมด = แถวที่ยังไม่ได้กรอก
     const cand = {};
@@ -105,8 +133,9 @@
       const head = lab(ci), all = data.map(r => r[ci]), vals = all.filter(v => !isE(v));
       if (!head && !vals.length) { skipped++; continue; }            // คอลัมน์ว่างคั่นตาราง
       let label = (head || 'คอลัมน์ ' + ci).slice(0, 36);
-      if (seen[label.toLowerCase()]) { let n = 2; while (seen[(label + ' (' + n + ')').toLowerCase()]) n++; label += ' (' + n + ')'; }
-      seen[label.toLowerCase()] = 1;
+      const grp = grpOf[ci] || [], gk = grp.join('\u0001') + '\u0002';
+      if (seen[gk + label.toLowerCase()]) { let n = 2; while (seen[gk + (label + ' (' + n + ')').toLowerCase()]) n++; label += ' (' + n + ')'; }
+      seen[gk + label.toLowerCase()] = 1;
       const time = vals.length ? vals.every(isTimeV) || (looksTime(label) && vals.every(v => !!normTime(v))) : looksTime(label);
       if (time && timeSrc < 0 && vals.length) timeSrc = ci;
       const textual = !time && vals.some(v => !isNumS(v)), sv = summary ? summary[ci] : null;
@@ -115,19 +144,26 @@
       let dec = null;
       if (avg) { const md = vals.filter(isNumS).reduce((m, v) => Math.max(m, decOf(v)), 0); dec = sv && isNumS(sv) ? Math.min(6, decOf(sv)) : (md > 0 ? Math.min(6, md) : null); }
       const def = !time && cand[ci] && data.some(r => emptyExcept(r, ci)) ? data[0][ci] : '';
-      columns.push({ label, avg, dec, def, text: textual, time });
+      columns.push({ label, grp, avg, dec, def, text: textual, time });
     }
     if (!columns.length) return { error: 'ไม่พบคอลัมน์ผลวิเคราะห์' };
+    if (columns.every(c => c.grp.length && c.grp[0] === columns[0].grp[0])) {      // ชั้นบนมีชื่อเดียวคลุมทั้งตาราง = ชื่อเรื่อง
+      meta.unshift(columns[0].grp[0]); columns.forEach(c => { c.grp = c.grp.slice(1); });
+    }
     const total = columns.length;
     columns.length = Math.min(total, MAX_COLS);
     const times = timeSrc >= 0 ? data.map(r => normTime(r[timeSrc])) : [];
     while (times.length && !times[times.length - 1]) times.pop();
+    let sumLabel = ((summary && summary.find(v => SUM_RE.test(v))) || 'เฉลี่ย').slice(0, 30);
+    const sumWasTotal = /^(รวม|total|sum)$/i.test(sumLabel) && columns.some(c => c.avg);     // แถวสรุปของระบบคือค่าเฉลี่ย ไม่ใช่ผลรวม
+    if (sumWasTotal) sumLabel = 'เฉลี่ย';
     const unitM = meta.map(m => UNIT_RE.exec(m)).filter(Boolean)[0];
-    const nameHint = meta.filter(m => !UNIT_RE.test(m) && !/^(yes|no|true|false)$/i.test(m))[0] || '';
+    const dateLike = m => /^\d{1,2}[-\/ ][A-Za-z]{3}[-\/ ]\d{2,4}$|^\d{1,4}[-\/]\d{1,2}([-\/]\d{1,4})?$/.test(m);
+    const nameHint = meta.filter(m => !UNIT_RE.test(m) && !/^(yes|no|true|false)$/i.test(m) && !isNumS(m) && !dateLike(m)).sort((a, b) => b.length - a.length)[0] || '';
     const ignored = meta.filter(m => m !== nameHint && !(unitM && m === unitM[0]));
     return { firstLabel, firstTime, rowStyle: numbered ? 'number' : 'blank', rowCount: data.length ? Math.min(100, data.length) : 15, noData: !data.length,
-      summaryLabel: ((summary && summary.find(v => SUM_RE.test(v))) || 'เฉลี่ย').slice(0, 30), hasSummary: !!summary, columns, times: times.slice(0, 100),
-      truncated: total - columns.length, skipped, nameHint: nameHint.slice(0, 60), unit: unitM ? { label: unitM[1], n: +unitM[2] } : null, ignored, headerRows: hdr.length };
+      summaryLabel: sumLabel, sumWasTotal, hasSummary: !!summary, columns, times: times.slice(0, 100),
+      truncated: total - columns.length, skipped, nameHint: nameHint.slice(0, 60), unit: unitM ? { label: unitM[1], n: +unitM[2] } : null, ignored, headerRows: hdr.length, groups: nGrp };
   }
   // </PARSE>
   const D = { templates: [], columns: [], displays: [], categories: [] };
@@ -451,7 +487,7 @@
     document.querySelector('input[name=edStyle][value=' + style + ']').checked = true;
     const cols = c.columns || [];
     $('edFirstLabel').value = cols[0] ? cols[0].label : 'NO.';
-    ED.cols = cols.slice(1).map(x => ({ key: x.key, label: x.label, type: x.type, dec: x.dec == null ? null : x.dec, avg: x.avg !== false, def: x.def == null ? '' : String(x.def) }));
+    ED.cols = cols.slice(1).map(x => ({ key: x.key, label: x.label, grp: Array.isArray(x.grp) ? x.grp.slice() : [], type: x.type, dec: x.dec == null ? null : x.dec, avg: x.avg !== false, def: x.def == null ? '' : String(x.def) }));
     ED.firstType = cols[0] && cols[0].type;
     $('edTimes').value = (c.times || []).map(v => v || '-').join(', ');
     $('edPaste').value = ''; ED.paste = null; $('edPasteInfo').innerHTML = ''; $('edPasteActs').hidden = true;
@@ -473,6 +509,7 @@
     $('edCols').innerHTML = ED.cols.length ? ED.cols.map((c, i) =>
       '<div class="crow" data-i="' + i + '"><span class="grip">' + (i + 1) + '</span>' +
       '<input class="c-label" type="text" maxlength="40" value="' + esc(c.label) + '" placeholder="ชื่อคอลัมน์">' +
+      '<input class="c-grp" type="text" maxlength="130" value="' + esc((c.grp || []).join(' | ')) + '" placeholder="ไม่มี" title="กลุ่มหัวตารางที่คร่อมหลายคอลัมน์ (คอลัมน์ติดกันที่ชื่อกลุ่มเหมือนกันจะรวมเป็นหัวเดียว) ถ้ามี 2 ชั้นให้คั่นด้วย |">' +
       '<input class="c-decv" type="number" min="0" max="6" step="1" value="' + (c.dec == null ? '' : c.dec) + '" placeholder="อัตโนมัติ"' + (isTimeCol(c) ? ' disabled' : '') + '>' +
       '<input class="c-defv" type="text" maxlength="20" value="' + esc(c.def || '') + '" placeholder="ไม่มี">' +
       '<select class="c-kind" title="ชนิดช่อง">' + [['avg', 'เฉลี่ย'], ['noavg', 'ไม่เฉลี่ย'], ['time', 'เวลา']].map(k => '<option value="' + k[0] + '"' + (k[0] === kindOf(c) ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select>' +
@@ -485,6 +522,7 @@
     const row = e.target.closest('.crow'); if (!row) return;
     const c = ED.cols[+row.dataset.i], t = e.target;
     if (t.classList.contains('c-label')) { c.label = t.value; row.querySelector('.c-kind').value = kindOf(c); row.querySelector('.c-decv').disabled = isTimeCol(c); }
+    else if (t.classList.contains('c-grp')) c.grp = t.value.split('|').map(clean).filter(Boolean).slice(0, 2);
     else if (t.classList.contains('c-decv')) c.dec = t.value === '' ? null : +t.value;
     else if (t.classList.contains('c-defv')) c.def = t.value;
     else if (t.classList.contains('c-kind')) { c.type = t.value === 'time' ? 'time' : 'num'; c.avg = t.value === 'avg'; row.querySelector('.c-decv').disabled = t.value === 'time'; }
@@ -550,7 +588,8 @@
       const t = j === 0 ? firstIsTime() : isTimeCol(ED.cols[j - 1]);
       return '<td>' + (t ? times[i - 1] || '--:--' : j === 0 ? (num ? i : '') : esc(ED.cols[j - 1].def || '')) + '</td>';
     }).join('') + '</tr>';
-    $('edPreview').innerHTML = '<thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + Array.from({ length: n }, (_, i) => row(i + 1)).join('') + '</tbody>' +
+    const pcols = [{ label: head[0] }].concat(ED.cols.map(c => ({ label: c.label || '…', grp: c.grp })));
+    $('edPreview').innerHTML = theadHtml(pcols) + '<tbody>' + Array.from({ length: n }, (_, i) => row(i + 1)).join('') + '</tbody>' +
       '<tfoot><tr><td>' + esc($('edSumLabel').value.trim() || 'เฉลี่ย') + '</td>' + ED.cols.map(c => '<td>' + (c.avg && !isTimeCol(c) ? '' : '–') + '</td>').join('') + '</tr></tfoot>';
   }
   $('edTimes').addEventListener('input', renderPreview);
@@ -572,8 +611,8 @@
       $('edRows').value = r.rowCount; $('edSumLabel').value = r.summaryLabel;
       $('edTimes').value = r.times.map(v => v || '-').join(', ');
     } else {
-      const have = {}; ED.cols.forEach(c => { have[libNorm(c.label)] = 1; });
-      ED.cols = ED.cols.concat(found.filter(c => !have[libNorm(c.label)]));
+      const have = {}; ED.cols.forEach(c => { have[gkey(c) + '#' + libNorm(c.label)] = 1; });
+      ED.cols = ED.cols.concat(found.filter(c => !have[gkey(c) + '#' + libNorm(c.label)]));
       if (!$('edTimes').value.trim() && r.times.length) $('edTimes').value = r.times.map(v => v || '-').join(', ');
     }
     ED.cols.length = Math.min(ED.cols.length, 40); ED.learn = true;
@@ -598,7 +637,7 @@
       rowStyle: styleVal(), firstLabel: $('edFirstLabel').value.trim(),
       firstType: firstIsTime() ? 'time' : looksTime($('edFirstLabel').value) ? 'num' : undefined,
       times: readTimes().map(normTime),
-      columns: ED.cols.map(c => ({ key: c.key, label: (c.label || '').trim(), type: isTimeCol(c) ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: isTimeCol(c) ? null : c.dec, avg: c.avg && !isTimeCol(c), def: isTimeCol(c) ? '' : (c.def || '').trim() })),
+      columns: ED.cols.map(c => ({ key: c.key, label: (c.label || '').trim(), grp: (c.grp || []).map(clean).filter(Boolean).slice(0, 2), type: isTimeCol(c) ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: isTimeCol(c) ? null : c.dec, avg: c.avg && !isTimeCol(c), def: isTimeCol(c) ? '' : (c.def || '').trim() })),
       rowCount: +$('edRows').value, summaryLabel: $('edSumLabel').value.trim(),
       unitLabel: on ? $('edUnitLabel').value.trim() : '',
       units: on ? ED.units.filter(u => u.label.trim()).map(u => ({ key: u.key, label: u.label.trim() })) : [],
@@ -635,11 +674,13 @@
     const notes = [];
     if (r.truncated) notes.push('เกิน 40 คอลัมน์ ตัดออก ' + r.truncated + ' คอลัมน์ท้าย (ควรแบ่ง Copy เป็นหลายตาราง)');
     if (r.noData) notes.push('วางมาเฉพาะหัวตาราง จึงตั้ง ' + r.rowCount + ' แถว (แก้ได้)');
+    if (r.sumWasTotal) notes.push('แถว "รวม" ใน Excel เป็นผลรวม แต่แถวสรุปของระบบคำนวณเป็นค่าเฉลี่ย จึงตั้งชื่อแถวเป็น "เฉลี่ย"');
+    if (r.groups) notes.push('พบหัวตารางหลายชั้น แยกชื่อกลุ่มให้แล้ว ตรวจในตัวอย่างด้านบน แก้กลุ่มได้ในรายการคอลัมน์');
     if (r.unit) notes.push('พบ "' + r.unit.label + ' ' + r.unit.n + '" ที่แถวหัวเรื่อง');
     if (r.ignored.length) notes.push('ข้ามค่าที่ไม่ใช่โครงตาราง: ' + r.ignored.join(' · ').slice(0, 200));
     return '<div class="imsum">อ่านได้ <b>' + r.columns.length + '</b> คอลัมน์ผลวิเคราะห์ · <b>' + r.rowCount + '</b> แถว · คอลัมน์แรก "' + esc(r.firstLabel) + '" (' + (r.firstTime ? 'เวลา' : r.rowStyle === 'number' ? 'ลำดับอัตโนมัติ' : 'ผู้กรอกพิมพ์เอง') + ')' +
       ' · แถวสรุป "' + esc(r.summaryLabel) + '"' + (r.hasSummary ? '' : ' (ไม่พบในข้อมูล ใช้ค่าเริ่มต้น)') + (r.times.length ? ' · รอบเวลา ' + esc(r.times.filter(Boolean).slice(0, 8).join(', ')) + (r.times.filter(Boolean).length > 8 ? ' …' : '') : '') + '</div>' +
-      '<div class="tablewrap" style="margin-top:10px"><table class="prev"><thead><tr><th>' + esc(r.firstLabel) + '</th>' + r.columns.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr></thead><tbody><tr class="badges"><td></td>' + r.columns.map(c => '<td>' + bd(c) + '</td>').join('') + '</tr></tbody></table></div>' +
+      '<div class="tablewrap" style="margin-top:10px"><table class="prev">' + theadHtml([{ label: r.firstLabel }].concat(r.columns)) + '<tbody><tr class="badges"><td></td>' + r.columns.map(c => '<td>' + bd(c) + '</td>').join('') + '</tr></tbody></table></div>' +
       (notes.length ? '<div class="imnote">' + notes.map(esc).join('<br>') + '</div>' : '');
   }
   function renderImp(r) {
@@ -656,15 +697,16 @@
     renderImp(r); if (IM.res) msg($('imMsg'), '');
   });
   // เทียบชื่อคอลัมน์กับคลัง (ไม่สนช่องว่าง/จุดท้าย/ตัวพิมพ์) ถ้าตรงใช้คอลัมน์เดิมในคลัง ถ้าไม่ตรงสร้างรหัสใหม่ (ระบบจะจำเข้าคลังตอนบันทึก)
+  const gkey = c => (c.grp || []).map(libNorm).join('|');
   const libNorm = s => clean(s).toLowerCase().replace(/\s*\.$/, '');
   // ชื่อตรงกับคอลัมน์เดิมของตาราง (current) หรือคลัง = ใช้รหัสเดิม (ข้อมูลเดิมไม่หลุด) ไม่ตรง = สร้างรหัสใหม่
   function toColumns(r, current) {
     const used = {}, stamp = Date.now().toString(36);
     return r.columns.map((c, i) => {
-      const same = x => libNorm(x.label) === libNorm(c.label) && !used[x.key];
+      const same = x => libNorm(x.label) === libNorm(c.label) && !used[x.key] && (!x.grp || gkey(x) === gkey(c));
       const hit = current.find(same) || D.columns.find(same);
       const key = hit ? hit.key : 'c' + stamp + i; used[key] = 1;
-      return { key, label: c.label, type: c.time ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: c.dec, avg: c.avg, def: c.def };
+      return { key, label: c.label, grp: c.grp || [], type: c.time ? 'time' : looksTime(c.label) ? 'num' : undefined, dec: c.dec, avg: c.avg, def: c.def };
     });
   }
   function importPayload() {
