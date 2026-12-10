@@ -165,9 +165,107 @@
   }
 
   // ---------- Render ----------
+  // ---------- ค่าเกินเกณฑ์: แถบแดง + เสียง + แจ้งเตือน ----------
+  const AL = { ack: ls.get('chem_ack', {}), seen: ls.get('chem_seen', {}), sound: ls.get('chem_sound', true), ctx: null };
+  const alShort = g => String(g || '').replace(/^น้ำหนัก\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const alertText = a => 'ทะเบียน ' + (a.plate || '(ไม่ได้ระบุ)') + (a.type ? ' · ' + a.type : '') + ' · ' + a.col + ' ' + a.value + (a.side === 'over' ? ' เกินเกณฑ์ ' : ' ต่ำกว่าเกณฑ์ ') + a.limit + (a.at ? ' (รอบ ' + a.at + ')' : '');
+  function alertItems() {
+    const out = [];
+    S.order.forEach(id => {
+      const l = liveOf(id), t = tplOf(id); if (!l || !l.alerts || !t) return;
+      const note = (t.config.alert && t.config.alert.note) || 'โปรดแจ้งชาวไร่ทันที';
+      l.alerts.forEach(a => out.push(Object.assign({ id, tpl: t.name, note, uid: id + '|' + (l.day || '') + '|' + a.key }, a)));
+    });
+    return out;
+  }
+  function beep() {
+    if (!AL.sound) return;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const c = AL.ctx = AL.ctx || new C(); if (c.state === 'suspended') c.resume();
+      [0, .35, .7].forEach(d => {
+        const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + d;
+        o.type = 'square'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, t0);
+        g.gain.exponentialRampToValueAtTime(.22, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .28);
+        o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + .3);
+      });
+      $('soundHint').hidden = !(S.tv && c.state !== 'running');
+    } catch (e) {}
+  }
+  function soundIcon() { $('soundBtn').innerHTML = icon(AL.sound ? 'volume-2' : 'volume-x'); $('soundBtn').title = AL.sound ? 'เสียงเตือน: เปิด' : 'เสียงเตือน: ปิด'; }
+  $('soundBtn').onclick = () => { AL.sound = !AL.sound; ls.set('chem_sound', AL.sound); soundIcon(); if (AL.sound) beep(); };
+  document.addEventListener('pointerdown', () => { if (AL.ctx && AL.ctx.state === 'suspended') AL.ctx.resume(); $('soundHint').hidden = true; });
+  function paintAlerts() {
+    const bar = $('alertBar'), now = Date.now();
+    const items = S.loaded && !S.date ? alertItems() : [];
+    let fresh = 0;
+    items.forEach(a => { if (!AL.seen[a.uid]) { AL.seen[a.uid] = now; fresh++; notify('crit', a.tpl + ': ' + alertText(a)); } });
+    if (fresh) {
+      Object.keys(AL.seen).forEach(k => { if (now - AL.seen[k] > 3 * 864e5) { delete AL.seen[k]; delete AL.ack[k]; } });
+      ls.set('chem_seen', AL.seen); beep();
+    }
+    const act = items.filter(a => (S.tv ? now - AL.seen[a.uid] < 30 * 60000 : !AL.ack[a.uid]));   // จอทีวีไม่มีคนกด: แสดงรายการที่เพิ่งพบใน 30 นาที
+    bar.hidden = !act.length;
+    if (!act.length) { bar.innerHTML = ''; return; }
+    bar.innerHTML = '<div class="al-h">' + icon('triangle-alert') + '<b>ค่าเกินเกณฑ์ ' + act.length + ' รายการ</b><span>' + esc(act[0].note) + '</span>' +
+      (S.tv ? '' : '<button class="btn" id="alAll" type="button">รับทราบทั้งหมด</button>') + '</div><ul>' +
+      act.map(a => '<li><span class="al-t">' + esc(alertText(a)) + '</span><em>' + esc(a.tpl) + '</em>' + (S.tv ? '' : '<button class="btn" type="button" data-ack="' + esc(a.uid) + '">รับทราบ</button>') + '</li>').join('') + '</ul>';
+    const done = uids => { uids.forEach(u => { AL.ack[u] = Date.now(); }); ls.set('chem_ack', AL.ack); paintAlerts(); if (S.view === 'trucks') render(); };
+    bar.querySelectorAll('[data-ack]').forEach(b => b.onclick = () => done([b.dataset.ack]));
+    const all = $('alAll'); if (all) all.onclick = () => done(act.map(a => a.uid));
+  }
+
+  // ---------- หน้า "รายคัน": การ์ดต่อรอบเก็บตัวอย่าง (ผลวิเคราะห์ที่มีคอลัมน์ทะเบียน + หัวกลุ่ม) ----------
+  function truckModel(t) {
+    const cols = t && t.config && t.config.columns; if (!cols) return null;
+    if (!cols.some((c, i) => i && /ทะเบียน/.test(c.label)) || !cols.some(c => colGrp(c).length)) return null;
+    const groups = []; let pre = [];
+    cols.forEach((c, ci) => {
+      if (!ci) return;
+      const g = colGrp(c)[0];
+      if (!g) { pre.push(ci); return; }
+      let G = groups[groups.length - 1];
+      if (!G || G.name !== g) { G = { name: g, cols: [], pre }; pre = []; groups.push(G); }
+      G.cols.push(ci);
+    });
+    return groups.length ? groups : null;
+  }
+  const hasTrucks = () => S.order.some(id => truckModel(tplOf(id)));
+  function truckSection(id) {
+    const t = tplOf(id), G = truckModel(t), l = liveOf(id), mk = marker(t), has = v => v !== '' && v != null && v !== mk;
+    const als = {}; (l.alerts || []).forEach(a => { (als[a.ri + '|' + a.ci] = als[a.ri + '|' + a.ci] || a); });
+    const cards = [];
+    l.table.rows.forEach((r, ri) => {
+      if (r.t !== 'data') return;
+      const blocks = G.filter(g => g.cols.some(ci => has(r.c[ci])) || g.pre.some(ci => has(r.c[ci])));
+      if (!blocks.length) return;
+      let bad = 0;
+      const html = blocks.map(g => {
+        const plateCi = g.pre.filter(ci => /ทะเบียน/.test(t.config.columns[ci].label))[0];
+        const others = g.pre.filter(ci => ci !== plateCi && has(r.c[ci]));
+        const chips = g.cols.map(ci => {
+          const v = r.c[ci], st = stOf(t, ci, v), a = als[ri + '|' + ci]; if (a) bad++;
+          return '<div class="chip2 ' + (a ? 'crit' : st) + '"><span>' + esc(t.config.columns[ci].label) + '</span><b>' + (has(v) ? esc(v) : '–') + '</b>' +
+            (a ? '<em>' + (a.side === 'over' ? 'เกิน ' : 'ต่ำกว่า ') + esc(a.limit) + '</em>' : '') + '</div>';
+        }).join('');
+        return '<div class="tkb"><div class="tkt">' + esc(alShort(g.name)) + '</div><div class="plate">' + icon('truck') + '<b>' + (plateCi && has(r.c[plateCi]) ? esc(r.c[plateCi]) : 'ไม่ระบุทะเบียน') + '</b>' +
+          others.map(ci => '<span class="q">' + esc(t.config.columns[ci].label.replace(/\s*\(\d+\)$/, '')) + ' ' + esc(r.c[ci]) + '</span>').join('') + '</div><div class="chips2">' + chips + '</div></div>';
+      }).join('');
+      cards.push('<article class="tk' + (bad ? ' bad' : '') + '"><header><b class="tm">' + esc(rowName(r, ri)) + '</b>' + (bad ? '<span class="tb-bad">' + icon('triangle-alert') + 'เกินเกณฑ์ ' + bad + ' ค่า · ' + esc((t.config.alert && t.config.alert.note) || 'โปรดแจ้งชาวไร่ทันที') + '</span>' : '<span class="tb-ok">อยู่ในเกณฑ์</span>') + '</header><div class="tkbs">' + html + '</div></article>');
+    });
+    return '<section class="card"><div class="card-h"><h2>' + icon('truck') + esc(t.name) + ' · รายคัน</h2><span class="meta sp">' + pubText(l) + '</span></div>' +
+      (cards.length ? '<div class="tks">' + cards.reverse().join('') + '</div>' : '<div class="empty">ยังไม่มีรอบที่กรอกผล</div>') + '</section>';
+  }
+  function vTrucks(v) {
+    const have = S.order.filter(id => tplOf(id) && liveOf(id)), tr = have.filter(id => truckModel(tplOf(id))), oth = have.filter(id => !truckModel(tplOf(id)));
+    v.innerHTML = (oth.length ? '<section class="panels">' + oth.map(panelHtml).join('') + '</section>' : '') + tr.map(truckSection).join('') +
+      (have.length ? '' : '<div class="card"><div class="empty">' + noData() + '</div></div>');
+    fitAll();
+  }
+
   function render() {
     const v = $('view');
-    syncNav();
+    syncNav(); paintAlerts();
     if (!code) { v.innerHTML = state('building-2', 'ยังไม่ได้เลือกแผนก', 'กลับไปหน้าแรกแล้วเลือกแผนกของคุณ', '<a class="btn go" href="index.html">เลือกแผนก</a>'); return; }
     if (!S.loaded) {
       v.innerHTML = S.fails && !S.lastOk
@@ -177,11 +275,13 @@
       return;
     }
     if (!S.order.length) { v.innerHTML = state('flask-conical', 'ยังไม่มีผลวิเคราะห์ในแผนกนี้', 'กด Settings เพื่อเลือกผลวิเคราะห์ที่ต้องการดู', '<button class="btn go" id="emptySet" type="button">เปิดตั้งค่า</button>'); const b = $('emptySet'); if (b) b.onclick = openSettings; return; }
-    const view = S.tv ? 'live' : S.view;
-    ({ dashboard: vDashboard, live: vLive, table: vTable, chart: vChart }[view] || vDashboard)(v);
+    const view = S.tv ? (hasTrucks() ? 'trucks' : 'live') : S.view === 'trucks' && !hasTrucks() ? 'dashboard' : S.view;
+    ({ dashboard: vDashboard, live: vLive, table: vTable, chart: vChart, trucks: vTrucks }[view] || vDashboard)(v);
     fitAll(); tickClock();
   }
   function syncNav() {
+    const ht = S.loaded && hasTrucks();
+    document.querySelectorAll('[data-view=trucks],[data-seg=trucks]').forEach(el => { el.hidden = !ht; });
     document.querySelectorAll('#nav a[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === S.view));
     document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.seg === S.hash));
   }
@@ -520,7 +620,7 @@
   // ---------- Controls / routing ----------
   function route() {
     let h = (location.hash || '#dashboard').slice(1);
-    if (['dashboard', 'live', 'cards', 'table', 'chart'].indexOf(h) < 0) h = 'dashboard';
+    if (['dashboard', 'live', 'cards', 'table', 'chart', 'trucks'].indexOf(h) < 0) h = 'dashboard';
     S.hash = h; S.view = h === 'cards' ? 'live' : h; S.liveMode = h === 'cards' ? 'cards' : 'tables';
     $('app').classList.remove('open'); render();
   }
@@ -537,7 +637,7 @@
   document.querySelectorAll('dialog').forEach(d => { d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.querySelectorAll('[data-close]').forEach(b => b.onclick = () => d.close()); });
 
   // ---------- Init ----------
-  hydrateIcons();
+  hydrateIcons(); soundIcon();
   setTheme(ls.get('chem_theme', 'dark')); autoLabel();
   if (ls.get('chem_sb', false)) $('app').classList.add('collapsed');
   if (code) { $('navTv').href = 'display.html?d=' + encodeURIComponent(code); $('pfTv').href = $('navTv').href; }
