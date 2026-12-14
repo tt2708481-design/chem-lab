@@ -25,9 +25,9 @@
   <button class="btn pri" id="btnLogin">เข้าสู่ระบบ</button><div class="err" id="loginErr"></div>
 </section>
 <main class="wrap" id="appView" hidden>
-  <div class="cols">
+  <div class="cols" id="cols">
     <section class="card">
-      <div class="tabs"><button class="on" id="tabOne">กรอกทีละคัน</button><button id="tabPaste">วางตารางจาก Excel</button></div>
+      <div class="tabs"><button class="on" id="tabOne">กรอกทีละคัน</button><button id="tabGrid">ตารางแบบแล็บ (ตามเวลา)</button><button id="tabPaste">วางตารางจาก Excel</button></div>
       <div id="pOne">
         <div class="grid2"><label class="f">วันที่<input type="date" id="fDay"></label>
           <label class="f">เวลา<span style="display:flex;gap:6px"><input type="time" id="fTime"><button class="btn sm" type="button" id="fNow">ตอนนี้</button></span></label></div>
@@ -43,6 +43,13 @@
         <div class="pv" id="pv"></div>
         <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="btnSave">บันทึกและแสดงผล</button><button class="btn" id="btnClear" type="button">ล้างฟอร์ม</button></div>
         <div id="fMsg"></div>
+      </div>
+      <div id="pGrid" hidden>
+        <div class="grid3" style="align-items:end;margin-bottom:8px"><label class="f">วันที่<input type="date" id="gDay"></label>
+          <div style="grid-column:span 2;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="gSave" type="button">บันทึกทั้งตาราง</button><button class="btn" id="gAdd" type="button">+ เพิ่ม 8 แถว</button><button class="btn" id="gClear" type="button">ล้างตาราง</button></div></div>
+        <p class="hint">กรอกหรือ <b>วางทั้งตาราง</b> จาก Excel ลงในช่องได้เลย (คลิกช่องแรกแล้ว Ctrl+V) ระบบบันทึกพร้อมเวลาของแถวนั้น <b>ทะเบียนรถใส่ทีหลังได้</b> แล้วกดบันทึกอีกครั้ง (แถวเดิมจะถูกอัปเดต ไม่ซ้ำ) · ช่อง E / #ERROR ถือว่าว่าง</p>
+        <div id="gMsg"></div>
+        <div class="gwrap"><table class="gtb" id="gTb"></table></div>
       </div>
       <div id="pPaste" hidden>
         <p class="hint">คัดลอกตารางจาก Excel (มีหัวตารางหรือไม่มีก็ได้) แล้ววางที่นี่ ต้องมีคอลัมน์ ทะเบียน / กลุ่มตัด-ชาวไร่ (ถ้ามี) / ชนิดอ้อย / ยอดอ้อย / กาบและใบ / ราก ดิน ทราย และน้ำหนักตัวอย่าง (หรือ รวม + %)</p>
