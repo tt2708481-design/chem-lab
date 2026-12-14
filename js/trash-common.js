@@ -61,5 +61,25 @@ const TR = (() => {
     const vb = mini ? '70 20 190 340' : '0 10 560 360';
     return '<svg class="cane' + (mini ? ' mini' : '') + '" viewBox="' + vb + '" role="img" aria-label="สัดส่วนสิ่งปนเปื้อนในอ้อยตัวอย่าง"><defs><linearGradient id="g' + id + '" x1="0" x2="1"><stop offset="0" stop-color="#6a3b7b"/><stop offset=".5" stop-color="#8f5aa3"/><stop offset="1" stop-color="#5d3270"/></linearGradient></defs>' + parts + labels + '</svg>';
   }
-  return { esc, $, num, fmt, thDate, nowHM, todayStr, calc, status, cane, PARTS };
+  // ---- สีหน้าจอ (บันทึกในเครื่องนี้) ----
+  const THEMES = { green: ['#07150e', '#f4c430', 'เขียวเข้ม'], navy: ['#0b1426', '#38bdf8', 'น้ำเงิน'], black: ['#0a0a0a', '#f59e0b', 'ดำ'], purple: ['#160d26', '#c084fc', 'ม่วง'], light: ['#f3f7f4', '#15803d', 'สว่าง'] };
+  const lum = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const mix = (h, t, a) => { const n = parseInt(h.slice(1), 16), m = parseInt(t.slice(1), 16), f = i => Math.round(((n >> i) & 255) * (1 - a) + ((m >> i) & 255) * a); return '#' + [16, 8, 0].map(i => ('0' + f(i).toString(16)).slice(-2)).join(''); };
+  function applyTheme(t) {
+    t = t || {}; const bg = /^#[0-9a-f]{6}$/i.test(t.bg) ? t.bg : '#07150e', acc = /^#[0-9a-f]{6}$/i.test(t.acc) ? t.acc : '#f4c430', dark = lum(bg) < .35, r = document.documentElement.style;
+    r.setProperty('--bg', bg); r.setProperty('--acc', acc); r.setProperty('--text', dark ? '#eef4f0' : '#10231a'); r.setProperty('--on-acc', lum(acc) > .4 ? '#1c1500' : '#ffffff');
+    r.setProperty('--glow', mix(bg, acc, dark ? .18 : .1)); document.body.classList.toggle('lt', !dark);
+  }
+  const loadTheme = () => { try { return JSON.parse(localStorage.getItem('chem_trash_theme')) || {}; } catch (e) { return {}; } };
+  function themeUi(btn, pop) {
+    let t = loadTheme(); applyTheme(t);
+    pop.innerHTML = '<div class="sw">' + Object.keys(THEMES).map(k => '<button type="button" data-k="' + k + '" title="' + THEMES[k][2] + '" style="background:linear-gradient(135deg,' + THEMES[k][0] + ' 55%,' + THEMES[k][1] + ' 55%)"></button>').join('') + '</div><label>สีพื้นหลัง<input type="color" id="thBg"></label><label>สีเน้น<input type="color" id="thAcc"></label><button type="button" class="btn sm" id="thReset">กลับค่าเริ่มต้น</button>';
+    const sync = () => { pop.querySelector('#thBg').value = t.bg || '#07150e'; pop.querySelector('#thAcc').value = t.acc || '#f4c430'; pop.querySelectorAll('.sw button').forEach(b => b.classList.toggle('on', THEMES[b.dataset.k][0] === (t.bg || '#07150e') && THEMES[b.dataset.k][1] === (t.acc || '#f4c430'))); };
+    const set = n => { t = n; try { localStorage.setItem('chem_trash_theme', JSON.stringify(t)); } catch (e) {} applyTheme(t); sync(); };
+    pop.querySelectorAll('.sw button').forEach(b => b.onclick = () => set({ bg: THEMES[b.dataset.k][0], acc: THEMES[b.dataset.k][1] }));
+    pop.querySelector('#thBg').oninput = e => set({ bg: e.target.value, acc: t.acc }); pop.querySelector('#thAcc').oninput = e => set({ bg: t.bg, acc: e.target.value });
+    pop.querySelector('#thReset').onclick = () => set({});
+    btn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; }; pop.onclick = e => e.stopPropagation(); document.addEventListener('click', () => { pop.hidden = true; }); sync();
+  }
+  return { themeUi, applyTheme, loadTheme, esc, $, num, fmt, thDate, nowHM, todayStr, calc, status, cane, PARTS };
 })();

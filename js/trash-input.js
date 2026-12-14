@@ -34,15 +34,15 @@
     $('fTypes').innerHTML = S.cfg.types.map(t => '<button type="button" data-n="' + esc(t.name) + '" class="' + (t.name === S.type ? 'on' : '') + '">' + esc(t.name) + (t.max != null ? ' <small>(ห้ามเกิน ' + fmt(t.max) + '%)</small>' : '') + '</button>').join('');
     $('fTypes').querySelectorAll('button').forEach(b => b.onclick = () => { S.type = b.dataset.n; drawTypes(); preview(); });
   }
-  const form = () => ({ plate: $('fPlate').value, cane: S.type, sample: $('fSample').value, tops: $('fTops').value, leaves: $('fLeaves').value, soil: $('fSoil').value });
+  const form = () => ({ farmer: $('fFarmer').value, plate: $('fPlate').value, cane: S.type, sample: $('fSample').value, tops: $('fTops').value, leaves: $('fLeaves').value, soil: $('fSoil').value });
   function preview() {
     const f = form(), c = calc(f, maxOf(f.cane)), st = status(c);
     $('pv').innerHTML = cane(c, { mini: true }) + '<div><small class="hint">สิ่งปนเปื้อนรวม ' + fmt(c.contam) + ' กก.</small><div class="big st-' + st + '">' + (c.pct == null ? '-' : fmt(c.pct, 2)) + '<small> %</small></div>' +
       '<small class="' + (c.over ? 'st-bad' : 'hint') + '">' + (c.max == null ? (f.cane ? 'ยังไม่ได้ตั้งเกณฑ์ชนิดนี้' : 'เลือกชนิดอ้อย') : c.over ? '⚠ เกินเกณฑ์ (ห้ามเกิน ' + fmt(c.max) + '%)' : '✓ ไม่เกินเกณฑ์ (ห้ามเกิน ' + fmt(c.max) + '%)') + '</small></div>';
   }
-  ['fPlate', 'fSample', 'fTops', 'fLeaves', 'fSoil'].forEach(i => $(i).addEventListener('input', preview));
+  ['fPlate', 'fFarmer', 'fSample', 'fTops', 'fLeaves', 'fSoil'].forEach(i => $(i).addEventListener('input', preview));
   $('fNow').onclick = () => { $('fTime').value = nowHM(); };
-  function clearForm(keepDay) { S.editId = null; ['fPlate', 'fSample', 'fTops', 'fLeaves', 'fSoil'].forEach(i => { $(i).value = ''; }); $('fTime').value = nowHM(); if (!keepDay) $('fDay').value = todayStr(); $('btnSave').textContent = 'บันทึกและแสดงผล'; preview(); }
+  function clearForm(keepDay) { S.editId = null; ['fPlate', 'fFarmer', 'fSample', 'fTops', 'fLeaves', 'fSoil'].forEach(i => { $(i).value = ''; }); $('fTime').value = nowHM(); if (!keepDay) $('fDay').value = todayStr(); $('btnSave').textContent = 'บันทึกและแสดงผล'; preview(); }
   $('btnClear').onclick = () => { clearForm(); setMsg('fMsg', ''); };
   async function save(list, msgId) {
     const r = await API.call('trashSave', { records: list });
@@ -60,10 +60,12 @@
   // ---------- รายการ ----------
   function drawRecs() {
     const rs = S.recs.map(r => { const c = calc(r, maxOf(r.cane)); return Object.assign({}, r, c); }).sort((a, b) => (a.time < b.time ? 1 : -1));
-    $('recs').innerHTML = rs.length ? rs.map(r => '<div class="rec ' + (r.over ? 'bad' : '') + '">' + cane(r, { mini: true }) + '<div><b>' + esc(r.plate) + '</b> <small class="hint">' + esc(r.time) + ' น. · ' + esc(r.cane) + '</small><br><span class="st-' + status(r) + '"><b>' + fmt(r.pct, 2) + '%</b></span> <small class="hint">ยอด ' + fmt(r.tops) + ' · กาบใบ ' + fmt(r.leaves) + ' · ดิน ' + fmt(r.soil) + ' / ตัวอย่าง ' + fmt(r.sample) + ' กก.</small></div>' +
+    const n = rs.length, sumP = rs.reduce((a, r) => a + (r.pct || 0), 0), sumC = rs.reduce((a, r) => a + r.contam, 0), sumS = rs.reduce((a, r) => a + r.sample, 0), nOver = rs.filter(r => r.over).length;
+    $('sumbar').innerHTML = n ? [['จำนวนรถ', n + ' คัน'], ['% เฉลี่ยต่อคัน', fmt(sumP / n, 2) + '%'], ['% ถ่วงน้ำหนัก', fmt(sumC / sumS * 100, 2) + '%'], ['เกินเกณฑ์', nOver + ' คัน'], ['สิ่งปนเปื้อนรวม', fmt(sumC) + ' กก.']].map(x => '<div><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('') : '';
+    $('recs').innerHTML = rs.length ? rs.map(r => '<div class="rec ' + (r.over ? 'bad' : '') + '">' + cane(r, { mini: true }) + '<div><b>' + esc(r.plate) + '</b> <small class="hint">🕒 ' + esc(r.time) + ' น. · ' + esc(r.cane) + (r.farmer ? ' · 👤 ' + esc(r.farmer) : '') + '</small><br><span class="st-' + status(r) + '"><b>' + fmt(r.pct, 2) + '%</b></span> <small class="hint">รวม ' + fmt(r.contam) + ' กก. · ยอด ' + fmt(r.tops) + ' · กาบใบ ' + fmt(r.leaves) + ' · ดิน ' + fmt(r.soil) + ' / ตัวอย่าง ' + fmt(r.sample) + ' กก.</small></div>' +
       '<div style="display:grid;gap:4px"><button class="btn sm" data-e="' + esc(r.id) + '">แก้ไข</button><button class="btn sm" data-d="' + esc(r.id) + '">ลบ</button></div></div>').join('') : '<div class="empty">ยังไม่มีรายการของวันนี้</div>';
     $('recs').querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
-      const r = S.recs.find(x => x.id === b.dataset.e); S.editId = r.id; S.type = r.cane; $('fDay').value = r.day; $('fTime').value = r.time; $('fPlate').value = r.plate; $('fSample').value = r.sample; $('fTops').value = r.tops; $('fLeaves').value = r.leaves; $('fSoil').value = r.soil;
+      const r = S.recs.find(x => x.id === b.dataset.e); S.editId = r.id; S.type = r.cane; $('fDay').value = r.day; $('fTime').value = r.time; $('fPlate').value = r.plate; $('fFarmer').value = r.farmer || ''; $('fSample').value = r.sample; $('fTops').value = r.tops; $('fLeaves').value = r.leaves; $('fSoil').value = r.soil;
       $('btnSave').textContent = 'บันทึกการแก้ไข'; drawTypes(); preview(); setTab(true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('recs').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (!confirm('ลบรายการนี้?')) return; try { await API.call('trashDelete', { id: b.dataset.d }); await load(); } catch (e) { setMsg('fMsg', esc(e.message), 'bad'); } });
   }
@@ -71,7 +73,7 @@
   // ---------- วางตาราง ----------
   function setTab(one) { $('pOne').hidden = !one; $('pPaste').hidden = one; $('tabOne').classList.toggle('on', one); $('tabPaste').classList.toggle('on', !one); }
   $('tabOne').onclick = () => setTab(true); $('tabPaste').onclick = () => setTab(false);
-  const HDR = [['time', /เวลา/], ['plate', /ทะเบียน|plate/i], ['cane', /ชนิด/], ['pct', /%|เปอร์เซ็นต์/], ['sum', /^รวม|รวม$/], ['tops', /ยอด/], ['leaves', /กาบ|ใบ/], ['soil', /ราก|แขนง|ดิน|ทราย/], ['sample', /ตัวอย่าง|น้ำหนักอ้อย|น้ำหนักรวม/]];
+  const HDR = [['time', /เวลา/], ['plate', /ทะเบียน|plate/i], ['farmer', /กลุ่มตัด|ชาวไร่|ชื่อ/], ['cane', /ชนิด/], ['pct', /%|เปอร์เซ็นต์/], ['sum', /^รวม|รวม$/], ['tops', /ยอด/], ['leaves', /กาบ|ใบ/], ['soil', /ราก|แขนง|ดิน|ทราย/], ['sample', /ตัวอย่าง|น้ำหนักอ้อย|น้ำหนักรวม/]];
   const isNum = v => /^-?\d+(\.\d+)?$/.test(String(v).replace(/,/g, '').trim());
   function parsePaste(text) {
     const rows = text.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(r => r.some(Boolean));
@@ -91,7 +93,7 @@
       const g = k => (map[k] === undefined ? '' : r[map[k]] || '');
       const plate = g('plate'); if (!plate || /รวม|เฉลี่ย|total/i.test(plate)) return;
       let cn = g('cane'); const t = S.cfg.types.find(x => x.name === cn) || S.cfg.types.find(x => cn && (x.name.indexOf(cn) >= 0 || cn.indexOf(x.name) >= 0));
-      const it = { plate, cane: t ? t.name : cn, time: /^\d{1,2}[:.]\d{2}/.test(g('time')) ? g('time').replace('.', ':').slice(0, 5) : '', sample: num(g('sample')), tops: num(g('tops')), leaves: num(g('leaves')), soil: num(g('soil')), err: '' };
+      const it = { plate, farmer: g('farmer'), cane: t ? t.name : cn, time: /^\d{1,2}[:.]\d{2}/.test(g('time')) ? g('time').replace('.', ':').slice(0, 5) : '', sample: num(g('sample')), tops: num(g('tops')), leaves: num(g('leaves')), soil: num(g('soil')), err: '' };
       const contam = it.tops + it.leaves + it.soil, pct = num(g('pct'));
       if (!it.sample) { const base = num(g('sum')) || contam; if (base && pct) it.sample = Math.round(base / pct * 10000) / 100; }
       if (!t) it.err = 'ไม่รู้จักชนิดอ้อย "' + cn + '"'; else if (!it.sample) it.err = 'ไม่มีน้ำหนักตัวอย่าง'; else if (contam > it.sample + 1e-9) it.err = 'สิ่งปนเปื้อนมากกว่าตัวอย่าง';
@@ -108,7 +110,7 @@
   }
   $('pText').addEventListener('input', drawPrev);
   $('btnImport').onclick = async () => {
-    const day = $('pDay').value, list = S.parsed.filter(i => !i.err).map(i => ({ plate: i.plate, cane: i.cane, sample: i.sample, tops: i.tops, leaves: i.leaves, soil: i.soil, day, time: i.time }));
+    const day = $('pDay').value, list = S.parsed.filter(i => !i.err).map(i => ({ plate: i.plate, farmer: i.farmer, cane: i.cane, sample: i.sample, tops: i.tops, leaves: i.leaves, soil: i.soil, day, time: i.time || TR.nowHM() }));
     $('btnImport').disabled = true;
     try { await save(list, 'pMsg'); $('pText').value = ''; drawPrev(); $('lDay').value = day; await load(); }
     catch (e) { if (e.code === 'AUTH') return showLogin(); setMsg('pMsg', esc(e.message), 'bad'); $('btnImport').disabled = false; }
@@ -123,5 +125,6 @@
     try { const r = await API.call('trashSaveCfg', { types, on: $('aOn').checked, emails: $('aMail').value, note: $('aNote').value }); S.cfg = Object.assign(S.cfg, r.cfg); $('cfgMsg').textContent = 'บันทึกแล้ว'; drawTypes(); drawCfg(); drawRecs(); preview(); }
     catch (e) { $('cfgMsg').textContent = e.message; }
   };
+  TR.themeUi($('themeBtn'), $('themePop'));
   if (!API.session()) showLogin(); else enter();
 })();
