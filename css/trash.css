@@ -127,3 +127,22 @@ details.card > summary { cursor: pointer; font-weight: 600; color: var(--acc); }
 .sumbar div { background: var(--surf2); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; }
 .sumbar small { color: var(--muted); display: block; font-size: .78rem; } .sumbar b { font-family: 'Prompt'; font-size: 1.3rem; }
 .farmer { color: var(--muted); font-size: .9rem; }
+
+.cols.wide { grid-template-columns: 1fr; }
+.gwrap { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 12px; }
+.gtb { border-collapse: separate; border-spacing: 0; font-size: .85rem; min-width: 1500px; }
+.gtb th, .gtb td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0; text-align: center; background: var(--surf); }
+.gtb thead th { position: sticky; top: 0; z-index: 2; background: var(--surf2); padding: 4px 6px; font-weight: 600; white-space: nowrap; }
+.gtb thead tr:nth-child(2) th { top: 27px; } .gtb thead tr:nth-child(3) th { top: 54px; }
+.gtb th.b0 { color: #86efac; } .gtb th.b1 { color: #fca5a5; } .gtb th.b2 { color: #93c5fd; }
+.gtb td.t, .gtb th.t { position: sticky; left: 0; z-index: 1; background: var(--surf2); }
+.gtb thead th.t { z-index: 3; }
+.gtb input { border: 0; border-radius: 0; background: transparent; padding: 5px 4px; text-align: center; width: 100%; font-size: .9rem; }
+.gtb input:focus { outline: 2px solid var(--acc); outline-offset: -2px; background: color-mix(in srgb, var(--acc) 14%, transparent); }
+.gtb td.t input { width: 78px; font-weight: 600; }
+.gtb td.w input { width: 92px; } .gtb td.q input { width: 52px; } .gtb td.n input { width: 66px; }
+.gtb td.p { min-width: 58px; font-weight: 600; padding: 0 4px; }
+.gtb td.p.ok { color: var(--ok); } .gtb td.p.bad { color: #fff; background: #b91c1c; } .gtb td.p.warn { color: var(--warn); }
+.gtb td.off input { opacity: .35; }
+.gtb tr.err td { background: color-mix(in srgb, var(--bad) 20%, var(--surf)); }
+.gtb td.saved input { background: color-mix(in srgb, var(--ok) 9%, transparent); }
