@@ -21,7 +21,7 @@
   $('soundBtn').onclick = () => { S.sound = !S.sound; ls.set('chem_sound', S.sound); soundLabel(); if (S.sound) beep(); };
   soundLabel(); TR.themeUi($('themeBtn'), $('themePop'));
 
-  const withMax = (r, cfg) => { const t = (cfg.types || []).find(x => x.name === r.cane); return Object.assign({}, r, calc(r, t && t.max != null ? +t.max : null), { max: t && t.max != null ? +t.max : null }); };
+  const withMax = (r, cfg) => { const t = (cfg.types || []).find(x => x.name === r.cane); return Object.assign({}, r, { plate: r.plate || 'รอใส่ทะเบียน' }, calc(r, t && t.max != null ? +t.max : null), { max: t && t.max != null ? +t.max : null }); };
 
   function hero(r, cfg) {
     if (!r) return '<div class="stage" style="grid-column:1/-1"><div class="empty">ยังไม่มีผล TRASH ของวันที่ ' + esc(thDate(S.day)) + '<br><small>เมื่อพนักงานกรอกผลคันแรก ต้นอ้อยจะแสดงที่นี่ทันที</small></div></div>';
