@@ -39,14 +39,14 @@
   function paint() {
     const d = S.data; if (!d) return;
     const cfg = d.cfg, recs = d.records.map(r => withMax(r, cfg)).sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
-    const sig = JSON.stringify([d.day, recs.map(r => [r.id, r.plate, r.cane, r.time, r.sample, r.tops, r.leaves, r.soil, r.max])]) + S.sel;
+    const sig = JSON.stringify([d.day, d.cane, recs.map(r => [r.id, r.plate, r.cane, r.time, r.sample, r.tops, r.leaves, r.soil, r.max])]) + S.sel;
     // คันที่แสดง: ถ้าผู้ใช้ไม่ได้เลือกเอง ให้ตามคันล่าสุดเสมอ
     let cur = S.pinned ? recs.find(r => r.id === S.sel) : null; if (!cur) { cur = recs[0] || null; S.pinned = false; }
     const sel = cur && cur.id;
     const fullSig = sig + '|' + sel; if (fullSig === S.sig) return; S.sig = fullSig;
     S.sel = sel;
     const over = recs.filter(r => r.over), avg = recs.length ? recs.reduce((a, r) => a + (r.pct || 0), 0) / recs.length : null;
-    $('kpis').innerHTML = [['จำนวนรถ', recs.length, ''], ['เกินเกณฑ์', over.length, over.length ? 'bad' : 'ok'], ['% เฉลี่ย', avg == null ? '-' : fmt(avg, 2), ''], ['% สูงสุด', recs.length ? fmt(Math.max.apply(null, recs.map(r => r.pct || 0)), 2) : '-', '']]
+    $('kpis').innerHTML = [['จำนวนรถ', recs.length, ''], ['เกินเกณฑ์', over.length, over.length ? 'bad' : 'ok'], ['% เฉลี่ย', avg == null ? '-' : fmt(avg, 2), ''], ['อ้อยเข้าหีบ (ตัน)', d.cane ? fmt(d.cane) : '-', ''], ['% สูงสุด', recs.length ? fmt(Math.max.apply(null, recs.map(r => r.pct || 0)), 2) : '-', '']]
       .map(k => '<div class="kpi ' + k[2] + '"><small>' + k[0] + '</small><div class="num">' + k[1] + '</div></div>').join('');
     $('alerts').innerHTML = over.slice(0, 5).map(r => '<div class="alertbar" role="alert"><b>⚠ ทะเบียน ' + esc(r.plate) + ' (' + esc(r.cane) + ')' + (r.farmer ? ' · ' + esc(r.farmer) : '') + ' เกิน ' + fmt(r.pct, 2) + '% (ห้ามเกิน ' + fmt(r.max) + '%)</b><span>' + esc(cfg.note || 'โปรดแจ้งชาวไร่ทันที') + ' · เวลา ' + esc(r.time) + ' น.</span></div>').join('');
     if (S.shown !== sel || !$('hero').children.length) { S.shown = sel; $('hero').innerHTML = hero(cur, cfg); }

@@ -24,7 +24,7 @@
 
   async function load() {
     const r = await API.call('getTrash', { day: $('lDay').value || todayStr() });
-    S.cfg = r.cfg; S.recs = r.records;
+    S.cfg = r.cfg; S.recs = r.records; $('dCane').value = r.cane == null ? '' : r.cane; $('dCaneMsg').textContent = '';
     if (API.session().user.role === 'admin') { try { S.cfg = (await API.call('trashGetCfg')).cfg; } catch (e) {} }
     drawTypes(); drawRecs(); drawCfg(); preview();
   }
@@ -53,7 +53,7 @@
   $('btnSave').onclick = async () => {
     const f = form(); f.day = $('fDay').value; f.time = $('fTime').value; if (S.editId) f.id = S.editId;
     $('btnSave').disabled = true;
-    try { await save([f], 'fMsg'); const d = f.day; clearForm(true); $('lDay').value = d; await load(); $('fPlate').focus(); }
+    try { await save([f], 'fMsg'); const d = f.day; clearForm(true); $('lDay').value = d; await load(); if (!$('rSum').hidden) loadSum(); $('fPlate').focus(); }
     catch (e) { if (e.code === 'AUTH') return showLogin(); setMsg('fMsg', esc(e.message), 'bad'); }
     $('btnSave').disabled = false;
   };
@@ -70,6 +70,21 @@
     $('recs').querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { if (!confirm('ลบรายการนี้?')) return; try { await API.call('trashDelete', { id: b.dataset.d }); await load(); } catch (e) { setMsg('fMsg', esc(e.message), 'bad'); } });
   }
   $('lDay').onchange = () => load().catch(e => setMsg('fMsg', esc(e.message), 'bad'));
+  // ---------- สรุปรายวัน / สะสม ----------
+  function rTab(list) { $('rList').hidden = !list; $('rSum').hidden = list; $('rTabList').classList.toggle('on', list); $('rTabSum').classList.toggle('on', !list); if (!list) loadSum(); }
+  $('rTabList').onclick = () => rTab(true); $('rTabSum').onclick = () => rTab(false);
+  async function loadSum() {
+    try {
+      const r = await API.call('getTrashSummary', { days: 31 });
+      $('sumTb').innerHTML = '<tr><th>วันที่</th><th>คัน</th><th>% TRASH วัน</th><th>อ้อยเข้าหีบ (ตัน)</th><th>TRASH (ตัน)</th><th>เกิน</th><th>อ้อยสะสม (ตัน)</th><th>TRASH สะสม (ตัน)</th><th>% TRASH สะสม</th></tr>' +
+        r.days.map(d => '<tr class="' + (d.over ? 'bad' : '') + '"><td><a href="#" data-d="' + d.day + '">' + esc(TR.thDate(d.day)) + '</a></td><td>' + d.n + '</td><td>' + (d.wPct == null ? '-' : fmt(d.wPct, 2) + '%') + '</td><td><input class="cn" data-d="' + d.day + '" value="' + (d.cane || '') + '" inputmode="decimal" style="width:100px;padding:3px 6px"></td><td>' + (d.trashTon == null ? '-' : fmt(d.trashTon, 2)) + '</td><td>' + d.over + '</td><td>' + (d.cumCane ? fmt(d.cumCane) : '-') + '</td><td>' + (d.cumCane ? fmt(d.cumTrashTon, 2) : '-') + '</td><td><b>' + (d.cumTrashPct == null ? '-' : fmt(d.cumTrashPct, 2) + '%') + '</b></td></tr>').join('');
+      $('sumTb').querySelectorAll('a[data-d]').forEach(t => t.onclick = e => { e.preventDefault(); $('lDay').value = t.dataset.d; rTab(true); load(); });
+      $('sumTb').querySelectorAll('input.cn').forEach(t => t.onchange = async () => { try { await API.call('trashSaveDay', { day: t.dataset.d, cane: t.value }); loadSum(); } catch (e) { alert(e.message); } });
+    } catch (e) { $('sumTb').innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; }
+  }
+  $('dCaneSave').onclick = async () => {
+    try { await API.call('trashSaveDay', { day: $('lDay').value, cane: $('dCane').value }); $('dCaneMsg').textContent = 'บันทึกแล้ว'; if (!$('rSum').hidden) loadSum(); } catch (e) { $('dCaneMsg').textContent = e.message; }
+  };
   // ---------- วางตาราง ----------
   function setTab(one) { $('pOne').hidden = !one; $('pPaste').hidden = one; $('tabOne').classList.toggle('on', one); $('tabPaste').classList.toggle('on', !one); }
   $('tabOne').onclick = () => setTab(true); $('tabPaste').onclick = () => setTab(false);
