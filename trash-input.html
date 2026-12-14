@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กรอกค่า TRASH | KTIS-3</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/trash.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="img/ktis-logo.jpg" alt="KTIS">
+  <h1>กรอกค่า TRASH</h1>
+  <span class="hint" id="who"></span>
+  <a class="btn" href="index.html">หน้าแรก</a>
+  <a class="btn" href="trash.html">ดูค่า TRASH</a>
+  <button class="btn" id="btnOut" hidden>ออกจากระบบ</button>
+</header>
+<section class="login card" id="loginView" hidden>
+  <h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
+  <label class="f">ชื่อผู้ใช้<input id="user" autocomplete="username"></label>
+  <label class="f">รหัสผ่าน<input id="pass" type="password" autocomplete="current-password"></label>
+  <button class="btn pri" id="btnLogin">เข้าสู่ระบบ</button><div class="err" id="loginErr"></div>
+</section>
+<main class="wrap" id="appView" hidden>
+  <div class="cols">
+    <section class="card">
+      <div class="tabs"><button class="on" id="tabOne">กรอกทีละคัน</button><button id="tabPaste">วางตารางจาก Excel</button></div>
+      <div id="pOne">
+        <div class="grid2"><label class="f">วันที่<input type="date" id="fDay"></label>
+          <label class="f">เวลา<span style="display:flex;gap:6px"><input type="time" id="fTime"><button class="btn sm" type="button" id="fNow">ตอนนี้</button></span></label></div>
+        <label class="f" style="margin-top:10px">ทะเบียนรถ<input id="fPlate" placeholder="เช่น 70-1234" maxlength="20" autocomplete="off"></label>
+        <div style="margin-top:10px"><small class="hint">ชนิดอ้อย</small><div class="types" id="fTypes"></div></div>
+        <label class="f" style="margin-top:10px">น้ำหนักตัวอย่างอ้อย (กก.)<input id="fSample" inputmode="decimal" placeholder="0"></label>
+        <div class="grid3" style="margin-top:10px">
+          <label class="f">ยอดอ้อย (กก.)<input id="fTops" inputmode="decimal" placeholder="0"></label>
+          <label class="f">กาบและใบอ้อย (กก.)<input id="fLeaves" inputmode="decimal" placeholder="0"></label>
+          <label class="f">ราก/แขนง ดิน ทราย (กก.)<input id="fSoil" inputmode="decimal" placeholder="0"></label>
+        </div>
+        <div class="pv" id="pv"></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="btnSave">บันทึกและแสดงผล</button><button class="btn" id="btnClear" type="button">ล้างฟอร์ม</button></div>
+        <div id="fMsg"></div>
+      </div>
+      <div id="pPaste" hidden>
+        <p class="hint">คัดลอกตารางจาก Excel (มีหัวตารางหรือไม่มีก็ได้) แล้ววางที่นี่ ต้องมีคอลัมน์ ทะเบียน / ชนิดอ้อย / ยอดอ้อย / กาบและใบ / ราก ดิน ทราย และน้ำหนักตัวอย่าง (หรือ รวม + %)</p>
+        <textarea id="pText" rows="7" placeholder="วางข้อมูลที่นี่"></textarea>
+        <div class="grid2" style="margin-top:8px"><label class="f">วันที่<input type="date" id="pDay"></label><span></span></div>
+        <div id="pPrev"></div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="btnImport" disabled>นำเข้า</button></div>
+        <div id="pMsg"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>รายการของวันที่ <input type="date" id="lDay" style="width:auto;display:inline-block;margin-left:6px"></h2>
+      <div class="recs" id="recs"></div>
+    </section>
+  </div>
+  <details class="card" id="cfgBox" hidden>
+    <summary>ตั้งค่า (ผู้ดูแลระบบ): ชนิดอ้อย / ห้ามเกิน % / แจ้งเตือนอีเมล</summary>
+    <div id="tRows" style="margin-top:10px"></div>
+    <button class="btn sm" id="tAdd" type="button">+ เพิ่มชนิดอ้อย</button>
+    <label class="f" style="margin-top:12px"><span><input type="checkbox" id="aOn" style="width:auto"> ส่งอีเมลเมื่อเกินเกณฑ์</span></label>
+    <label class="f">อีเมลผู้รับ (คั่นด้วยจุลภาค)<input id="aMail" placeholder="a@x.com, b@y.com"></label>
+    <label class="f" style="margin-top:8px">ข้อความท้ายแจ้งเตือน<input id="aNote" maxlength="100"></label>
+    <div style="margin-top:10px"><button class="btn pri" id="cfgSave">บันทึกตั้งค่า</button> <span id="cfgMsg" class="hint"></span></div>
+    <p class="hint">ช่อง "ห้ามเกิน %" ว่างไว้ = ไม่แจ้งเตือนชนิดนั้น · ยิ่งค่าต่ำยิ่งดี เกินเกณฑ์จะขึ้นสีแดง</p>
+  </details>
+</main>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/trash-common.js"></script>
+<script src="js/trash-input.js"></script>
+</body>
+</html>

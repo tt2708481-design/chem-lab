@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ค่า TRASH | KTIS-3</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/trash.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="img/ktis-logo.jpg" alt="KTIS">
+  <h1>ค่า TRASH · สิ่งปนเปื้อนในอ้อย</h1>
+  <span class="live" id="live"><i></i><b id="liveTx">กำลังเชื่อมต่อ</b></span>
+  <a class="btn" href="index.html">หน้าแรก</a>
+  <a class="btn pri" href="trash-input.html">กรอกค่า TRASH</a>
+</header>
+<main class="wrap">
+  <div class="daybar" id="daybar">
+    <button class="btn sm" id="dPrev" title="วันก่อนหน้า">‹</button>
+    <input type="date" id="dPick"><button class="btn sm" id="dNext" title="วันถัดไป">›</button>
+    <button class="btn sm" id="dToday">วันนี้</button>
+    <span class="hint" id="dTx"></span>
+    <span class="sp"></span>
+    <button class="btn sm" id="soundBtn" title="เสียงเตือน">🔔 เสียง</button>
+  </div>
+  <div id="alerts"></div>
+  <section class="kpis" id="kpis"></section>
+  <section class="hero" id="hero"></section>
+  <section class="card"><h2>รถที่วิเคราะห์แล้ว (ล่าสุดก่อน)</h2><div class="fleet" id="fleet"></div></section>
+</main>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/trash-common.js"></script>
+<script src="js/trash.js"></script>
+</body>
+</html>
