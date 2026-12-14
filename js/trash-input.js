@@ -90,9 +90,50 @@
   $('tabOne').onclick = () => setTab(true); $('tabPaste').onclick = () => setTab(false);
   const HDR = [['time', /เวลา/], ['plate', /ทะเบียน|plate/i], ['farmer', /กลุ่มตัด|ชาวไร่|ชื่อ/], ['cane', /ชนิด/], ['pct', /%|เปอร์เซ็นต์/], ['sum', /^รวม|รวม$/], ['tops', /ยอด/], ['leaves', /กาบ|ใบ/], ['soil', /ราก|แขนง|ดิน|ทราย/], ['sample', /ตัวอย่าง|น้ำหนักอ้อย|น้ำหนักรวม/]];
   const isNum = v => /^-?\d+(\.\d+)?$/.test(String(v).replace(/,/g, '').trim());
+  // ---- แบบฟอร์ม Excel ของห้องแล็บ: แถว = เวลาเก็บตัวอย่าง, แนวนอนแบ่งเป็นบล็อก อ้อยสด / อ้อยไฟไหม้ / อ้อยรถตัด ----
+  // แต่ละบล็อก: ทะเบียนรถ | ลำดับคิว | ตัวอย่าง | ยอด | กาบใบ | ราก/ดินทราย | % Trash  (ช่องที่เป็น E หรือ #ERROR ถือว่าว่าง)
+  const cell = v => { v = String(v == null ? '' : v).trim(); return /^(E|#[A-Z/0!?]+)$/i.test(v) ? '' : v; };
+  function typeFor(label) {
+    const T = S.cfg.types, f = re => T.find(t => re.test(t.name));
+    return /ไฟไหม้/.test(label) ? f(/ไฟไหม้/) : /รถตัด|ตัด/.test(label) ? f(/รถตัด|ตัด/) : /สด/.test(label) ? f(/สด/) : null;
+  }
+  function parseBlocks(rows) {
+    let h = 0; while (h < rows.length && h < 4 && !/^\d{1,2}[:.]\d{2}/.test(rows[h][0] || '') && !rows[h].some((c, i) => i > 0 && isNum(c))) h++;
+    const hdr = rows.slice(0, h), w = Math.max.apply(null, rows.map(r => r.length));
+    if (!hdr.length) return null;
+    const colTxt = c => hdr.map(r => r[c] || '').join(' ');
+    const plates = []; for (let c = 0; c < w; c++) if (/ทะเบียน/.test(colTxt(c))) plates.push(c);
+    const groups = []; for (let c = 0; c < w; c++) { const m = /(สด|ไฟไหม้|รถตัด)/.exec(hdr.map(r => r[c] || '').filter(t => /น้ำหนัก|อ้อย|รถตัด/.test(t)).join(' ')); if (m) groups.push({ c, label: m[1] }); }
+    if (plates.length < 2 || groups.length < 2) return null;
+    const blocks = plates.map((pc, k) => {
+      const end = k + 1 < plates.length ? plates[k + 1] : w, g = groups.filter(x => x.c >= pc && x.c < end)[0] || groups.filter(x => x.c <= pc).pop();
+      const b = { plate: pc, label: g ? g.label : '' };
+      for (let c = pc + 1; c < end; c++) { const t = colTxt(c);
+        if (/คิว/.test(t)) b.queue = c; else if (/ตัวอย่าง/.test(t)) b.sample = c; else if (/ยอด/.test(t)) b.tops = c; else if (/กาบ|ใบ/.test(t)) b.leaves = c; else if (/ราก|แขนง|ดิน|ทราย/.test(t)) b.soil = c; else if (/%|trash/i.test(t)) b.pct = c; }
+      return b;
+    });
+    const items = [];
+    rows.slice(h).forEach(r => {
+      if (/รวม|เฉลี่ย|total/i.test(r[0] || '')) return;
+      const tm = /(\d{1,2})[:.](\d{2})/.exec(r[0] || ''), time = tm ? ('0' + tm[1]).slice(-2) + ':' + tm[2] : '';
+      blocks.forEach(b => {
+        const g = k => (b[k] === undefined ? '' : cell(r[b[k]]));
+        const nums = ['sample', 'tops', 'leaves', 'soil'].map(k => num(g(k)));
+        if (!g('plate') && !nums.some(n => n > 0)) return;
+        const t = typeFor(b.label), it = { plate: g('plate') || '(ไม่ระบุ)', farmer: g('queue') ? 'คิว ' + g('queue') : '', cane: t ? t.name : 'อ้อย' + b.label, time, sample: nums[0], tops: nums[1], leaves: nums[2], soil: nums[3], err: '' };
+        const contam = it.tops + it.leaves + it.soil;
+        if (!t) it.err = 'ยังไม่มีชนิด "อ้อย' + b.label + '" ในตั้งค่า (ผู้ดูแลเพิ่มก่อน)';
+        else if (!it.sample) it.err = 'ไม่มีน้ำหนักตัวอย่าง';
+        else if (contam > it.sample + 1e-9) it.err = 'สิ่งปนเปื้อนรวม ' + fmt(contam) + ' กก. มากกว่าตัวอย่าง ' + fmt(it.sample) + ' กก. (' + fmt(contam / it.sample * 100, 0) + '%) ตรวจตัวเลข';
+        items.push(it);
+      });
+    });
+    return { items, note: 'พบตารางแบบแยกบล็อก ' + blocks.map(b => 'อ้อย' + b.label).join(' / ') + ' · ' + items.length + ' แถวที่มีข้อมูล' };
+  }
   function parsePaste(text) {
     const rows = text.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(r => r.some(Boolean));
     if (!rows.length) return { items: [], note: '' };
+    const blk = parseBlocks(rows); if (blk) return blk;
     const w = Math.max.apply(null, rows.map(r => r.length));
     const hdrRows = []; for (const r of rows) { if (r.filter(c => isNum(c)).length >= 2) break; hdrRows.push(r); if (hdrRows.length >= 3) break; }
     const map = {};
@@ -119,8 +160,8 @@
   function drawPrev() {
     const { items, note } = parsePaste($('pText').value); S.parsed = items;
     const ok = items.filter(i => !i.err);
-    $('pPrev').innerHTML = items.length ? (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<div style="overflow:auto;max-height:260px"><table class="prev"><tr><th>ทะเบียน</th><th>ชนิด</th><th>ตัวอย่าง</th><th>ยอด</th><th>กาบใบ</th><th>ดิน</th><th>%</th><th></th></tr>' +
-      items.map(i => { const c = calc(i, maxOf(i.cane)); return '<tr class="' + (i.err || c.over ? 'bad' : '') + '"><td>' + esc(i.plate) + '</td><td>' + esc(i.cane) + '</td><td>' + fmt(i.sample) + '</td><td>' + fmt(i.tops) + '</td><td>' + fmt(i.leaves) + '</td><td>' + fmt(i.soil) + '</td><td>' + fmt(c.pct, 2) + '</td><td>' + esc(i.err || (c.over ? '⚠ เกินเกณฑ์' : '✓')) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="hint">ยังไม่มีข้อมูล</p>';
+    $('pPrev').innerHTML = items.length ? (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<div style="overflow:auto;max-height:260px"><table class="prev"><tr><th>เวลา</th><th>ทะเบียน</th><th>ชนิด</th><th>ตัวอย่าง</th><th>ยอด</th><th>กาบใบ</th><th>ดิน</th><th>%</th><th></th></tr>' +
+      items.map(i => { const c = calc(i, maxOf(i.cane)); return '<tr class="' + (i.err || c.over ? 'bad' : '') + '"><td>' + esc(i.time || '-') + '</td><td>' + esc(i.plate) + '</td><td>' + esc(i.cane) + '</td><td>' + fmt(i.sample) + '</td><td>' + fmt(i.tops) + '</td><td>' + fmt(i.leaves) + '</td><td>' + fmt(i.soil) + '</td><td>' + fmt(c.pct, 2) + '</td><td style="white-space:normal;min-width:160px">' + esc(i.err || (c.over ? '⚠ เกินเกณฑ์' : '✓')) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="hint">ยังไม่มีข้อมูล</p>';
     $('btnImport').disabled = !ok.length; $('btnImport').textContent = ok.length ? 'นำเข้า ' + ok.length + ' คัน' + (items.length > ok.length ? ' (ข้ามแถวที่ผิด ' + (items.length - ok.length) + ')' : '') : 'นำเข้า';
   }
   $('pText').addEventListener('input', drawPrev);
