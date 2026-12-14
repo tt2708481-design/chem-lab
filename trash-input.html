@@ -54,9 +54,12 @@
       </div>
     </section>
     <section class="card">
-      <h2>รายการของวันที่ <input type="date" id="lDay" style="width:auto;display:inline-block;margin-left:6px"></h2>
+      <div class="tabs"><button class="on" id="rTabList">รายคัน</button><button id="rTabSum">สรุปรายวัน / สะสม</button></div>
+      <div id="rList"><h2>รายการของวันที่ <input type="date" id="lDay" style="width:auto;display:inline-block;margin-left:6px"></h2>
       <div class="sumbar" id="sumbar"></div>
-      <div class="recs" id="recs"></div>
+      <div class="grid2" style="margin-bottom:10px;align-items:end"><label class="f">อ้อยเข้าหีบของวันนี้ (ตัน) — ใช้คำนวณ TRASH สะสม<input id="dCane" inputmode="decimal" placeholder="เช่น 12000"></label><div><button class="btn sm" id="dCaneSave" type="button">บันทึกอ้อยเข้าหีบ</button> <small class="hint" id="dCaneMsg"></small></div></div>
+      <div class="recs" id="recs"></div></div>
+      <div id="rSum" hidden><p class="hint">TRASH (ตัน) = % TRASH ถ่วงน้ำหนักของวัน × อ้อยเข้าหีบ · % TRASH สะสม = TRASH สะสม ÷ อ้อยเข้าหีบสะสม (นับเฉพาะวันที่ใส่อ้อยเข้าหีบ) · กรอกอ้อยเข้าหีบในช่องได้เลย · กดที่วันเพื่อดูรายคัน</p><div style="overflow:auto"><table class="prev" id="sumTb"></table></div></div>
     </section>
   </div>
   <details class="card" id="cfgBox" hidden>
