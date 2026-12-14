@@ -155,6 +155,8 @@
   const ft = document.querySelector('#vHome .ft');
   if (ft && !$('admHomeLink')) ft.innerHTML = '<div class="fbtns">' +
     '<a class="fbtn pri" href="#input">' + icon('pencil-line') + '<span>กรอกผลวิเคราะห์<small>สำหรับเจ้าหน้าที่เคมี</small></span></a>' +
+    '<a class="fbtn" href="trash.html">' + icon('truck') + '<span>ดูค่า TRASH<small>สิ่งปนเปื้อนในอ้อยรายคัน</small></span></a>' +
+    '<a class="fbtn" href="trash-input.html">' + icon('pencil-line') + '<span>กรอกค่า TRASH<small>สำหรับเจ้าหน้าที่</small></span></a>' +
     '<a class="fbtn" id="admHomeLink" href="admin.html">' + icon('settings') + '<span>ออกแบบผลวิเคราะห์ / จัดการแผนก<small>สำหรับผู้ดูแลระบบ</small></span></a></div>';
   $('deps').innerHTML = '<div class="dpt sk"></div>'.repeat(6);
 
