@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายงานค่า TRASH | KTIS-3</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/trash.css?v=18">
+<style>
+.rng { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.rng label.f { min-width: 150px; } .rng .grp { display: flex; flex-wrap: wrap; gap: 6px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.charts .card { min-width: 0; } .cv { position: relative; height: 290px; }
+.rtb { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.rtb th, .rtb td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: right; white-space: nowrap; }
+.rtb th:first-child, .rtb td:first-child { text-align: left; } .rtb th { background: var(--surf2); position: sticky; top: 0; }
+.rtb tr.bad td { color: var(--bad); } .rtb tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+.tbw { overflow: auto; max-height: 460px; }
+.ptitle { display: none; }
+@media print {
+  :root { --bg:#fff; --glow:#fff; --text:#111; --surf:#fff; --surf2:#f1f5f2; --line:#cbd5d0; --muted:#555; --acc:#15803d; --ok:#15803d; --warn:#b45309; --bad:#dc2626; }
+  body { background: #fff !important; color: #111; font-size: 11px; }
+  .top, .noprint, .rng { display: none !important; }
+  .ptitle { display: block; margin-bottom: 8px; } .ptitle h1 { font-size: 18px; }
+  .wrap { padding: 0; max-width: none; } .card, .kpi { break-inside: avoid; box-shadow: none; }
+  .charts { grid-template-columns: 1fr 1fr; } .cv { height: 200px; } .tbw { max-height: none; overflow: visible; }
+  .rtb { font-size: 10px; } .rtb th { position: static; }
+  @page { size: A4; margin: 10mm; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="img/ktis-logo.jpg" alt="KTIS">
+  <h1>รายงานค่า TRASH · ช่วงวัน / เดือน / สะสม</h1>
+  <span class="themebox"><button class="btn sm" id="themeBtn">🎨 สีหน้าจอ</button><div class="themepop" id="themePop" hidden></div></span>
+  <a class="btn" href="trash.html">ดูค่า TRASH</a>
+  <a class="btn" href="trash-input.html">กรอกค่า TRASH</a>
+</header>
+<main class="wrap">
+  <div class="ptitle"><h1>รายงานค่า TRASH (สิ่งปนเปื้อนในอ้อย) — โรงงานน้ำตาล KTIS-3</h1><div id="pSub"></div></div>
+  <section class="card rng">
+    <label class="f">ตั้งแต่วันที่<input type="date" id="rFrom"></label>
+    <label class="f">ถึงวันที่<input type="date" id="rTo"></label>
+    <div class="grp">
+      <button class="btn sm" data-p="today">วันนี้</button><button class="btn sm" data-p="7">7 วันล่าสุด</button><button class="btn sm" data-p="30">30 วันล่าสุด</button>
+      <button class="btn sm" data-p="month">เดือนนี้</button><button class="btn sm" data-p="lmonth">เดือนก่อน</button><button class="btn sm" data-p="year">ปีนี้</button>
+    </div>
+    <button class="btn pri" id="rGo">ดูรายงาน</button>
+    <span class="sp"></span>
+    <button class="btn" id="rXls">⬇ Excel</button><button class="btn" id="rPdf">⬇ PDF</button>
+  </section>
+  <div id="msg"></div>
+  <section class="kpis" id="kpis"></section>
+  <div class="noprint daybar"><span class="hint">กราฟแสดงตาม:</span><button class="btn sm" id="gDay">รายวัน</button><button class="btn sm" id="gMon">รายเดือน</button></div>
+  <section class="charts">
+    <div class="card"><h2 id="t1">% TRASH และ % สะสม</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h2>จำนวนรถ / เกินเกณฑ์</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+    <div class="card"><h2>อ้อยเข้าหีบ และสะสม (ตัน)</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+    <div class="card"><h2>สัดส่วนสิ่งปนเปื้อนในช่วงนี้</h2><div class="cv"><canvas id="c4"></canvas></div></div>
+  </section>
+  <section class="card"><h2>สรุปตามชนิดอ้อย</h2><div class="tbw"><table class="rtb" id="tType"></table></div></section>
+  <section class="card"><h2>สรุปรายเดือน</h2><div class="tbw"><table class="rtb" id="tMon"></table></div></section>
+  <section class="card"><h2>สรุปรายวัน (พร้อมค่าสะสมตั้งแต่วันแรกของช่วง)</h2><div class="tbw"><table class="rtb" id="tDay"></table></div></section>
+  <p class="hint">สูตร: % TRASH = (ยอด + กาบใบ + ราก/ดิน/ทราย) ÷ น้ำหนักตัวอย่าง × 100 · % ของวัน = ถ่วงน้ำหนักตัวอย่างทุกคัน · TRASH (ตัน) = % วัน × อ้อยเข้าหีบ · % สะสม = TRASH สะสม ÷ อ้อยเข้าหีบสะสม (ถ้าไม่มีข้อมูลอ้อยเข้าหีบ ใช้ถ่วงน้ำหนักตัวอย่างแทน)</p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/api.js?v=18"></script>
+<script src="js/chart.umd.js"></script>
+<script src="js/xlsx.full.min.js"></script>
+<script src="js/trash-common.js?v=18"></script>
+<script src="js/trash-report.js?v=18"></script>
+</body>
+</html>
