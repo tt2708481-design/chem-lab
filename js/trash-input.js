@@ -88,7 +88,7 @@
   };
 
   // ---------- ตารางแบบแล็บ: แถว = เวลาเก็บตัวอย่าง, 3 บล็อก (สด / ไฟไหม้ / รถตัด) ----------
-  const GB = ['สด', 'ไฟไหม้', 'รถตัด'], GK = ['plate', 'queue', 'sample', 'tops', 'leaves', 'soil'], DEF_T = ['01:00', '04:00', '07:00', '10:00', '13:00', '16:00', '19:00', '22:00'];
+  const GB = ['สด', 'ไฟไหม้', 'รถตัด'], GK = ['plate', 'queue', 'sample', 'tops', 'leaves', 'soil', 'pct'], DEF_T = ['01:00', '04:00', '07:00', '10:00', '13:00', '16:00', '19:00', '22:00'];
   const G = { rows: 24, ids: {}, built: false };
   const gid = (r, b) => 'L' + $('gDay').value + '-' + (r + 1) + '-' + b;
   const normT = v => { const m = /(\d{1,2})[:.](\d{2})/.exec(String(v || '')); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; };
@@ -103,7 +103,7 @@
     for (let r = 0; r < G.rows; r++) {
       h += '<tr data-r="' + r + '"><td class="t"><input data-r="' + r + '" data-k="time" placeholder="--:--" value="' + (keep[r + '|undefined|time'] || '') + '"></td>';
       GB.forEach((g, b) => { const off = !gType(b);
-        h += GK.map(k => '<td class="' + (k === 'plate' ? 'w' : k === 'queue' ? 'q' : 'n') + (off ? ' off' : '') + '"><input class="gi" data-r="' + r + '" data-b="' + b + '" data-k="' + k + '" ' + (k === 'plate' || k === 'queue' ? '' : 'inputmode="decimal" ') + 'value="' + esc(keep[r + '|' + b + '|' + k] || '') + '"' + (off ? ' disabled' : '') + '></td>').join('') + '<td class="p" id="gp-' + r + '-' + b + '"></td><td style="width:8px"></td>';
+        h += GK.map(k => '<td class="' + (k === 'plate' ? 'w' : k === 'queue' ? 'q' : k === 'pct' ? 'p' : 'n') + (off ? ' off' : '') + '" id="gc-' + r + '-' + b + '-' + k + '"><input class="gi" data-r="' + r + '" data-b="' + b + '" data-k="' + k + '" ' + (k === 'plate' || k === 'queue' ? '' : 'inputmode="decimal" ') + 'value="' + esc(keep[r + '|' + b + '|' + k] || '') + '"' + (off ? ' disabled' : '') + '></td>').join('') + '<td style="width:8px"></td>';
       });
       h += '</tr>';
     }
@@ -113,12 +113,13 @@
   }
   function gVals(r, b) { const o = {}; GK.forEach(k => { const i = gi(r, b, k); o[k] = i ? i.value.trim() : ''; }); return o; }
   function gRecalc(r, b) {
-    const v = gVals(r, b), c = calc(v, (gType(b) || {}).max == null ? null : +gType(b).max), cell = $('gp-' + r + '-' + b);
-    if (!cell) return; const has = c.sample > 0 || c.contam > 0;
-    cell.className = 'p'; cell.title = ''; cell.textContent = has ? (c.sample > 0 ? fmt(c.pct, 2) : '?') : '';
-    if (has && c.sample > 0) cell.classList.add(c.contam > c.sample ? 'bad' : status(c));
-    if (c.contam > c.sample && has) cell.title = 'สิ่งปนเปื้อนมากกว่าตัวอย่าง';
-    const row = document.querySelector('#gTb tr[data-r="' + r + '"]'); if (row) row.classList.toggle('err', GB.some((g, bb) => { const x = calc(gVals(r, bb), null); return x.contam > x.sample && x.contam > 0; }));
+    const v = gVals(r, b), c = calc(v, (gType(b) || {}).max == null ? null : +gType(b).max), cell = $('gc-' + r + '-' + b + '-pct'), inp = gi(r, b, 'pct');
+    if (!cell || !inp) return; const has = c.sample > 0 || c.contam > 0 || v.pct !== '', given = v.pct !== '' && isFinite(parseFloat(v.pct));
+    cell.className = 'p'; cell.title = given ? 'ค่า % ที่กรอก/วางจากตาราง (ไม่คำนวณทับ)' : 'ยังไม่ได้ใส่ % ระบบคำนวณให้';
+    inp.placeholder = !given && c.sample > 0 ? fmt(c.pct, 2) : '';
+    if (has && c.pct != null) cell.classList.add(!given && c.contam > c.sample ? 'bad' : status(c));
+    if (!given && c.contam > c.sample && c.sample > 0) cell.title = 'สิ่งปนเปื้อนมากกว่าตัวอย่าง';
+    const row = document.querySelector('#gTb tr[data-r="' + r + '"]'); if (row) row.classList.toggle('err', GB.some((g, bb) => { const w = gVals(r, bb), x = calc(w, null); return w.pct === '' && x.contam > x.sample && x.contam > 0; }));
     GK.forEach(k => { const i = gi(r, b, k); if (i) i.parentNode.classList.toggle('saved', !!G.ids[gid(r, b)] && (v.sample !== '' || v.plate !== '')); });
   }
   document.addEventListener('input', e => { const t = e.target; if (t.matches && t.matches('#gTb input.gi')) gRecalc(+t.dataset.r, +t.dataset.b); });
@@ -131,7 +132,7 @@
     if (maxR > G.rows) { G.rows = Math.ceil(maxR / 8) * 8; buildGrid(); }
     mine.forEach(x => { const m = x.id.split('-'), r = +m[3] - 1, b = +m[4], set = (k, v) => { const i = gi(r, b, k); if (i) i.value = v; };
       G.ids[x.id] = true; if (gt(r) && x.time) gt(r).value = x.time;
-      set('plate', x.plate || ''); set('queue', String(x.farmer || '').replace(/^คิว\s*/, '')); set('sample', x.sample || ''); set('tops', x.tops || ''); set('leaves', x.leaves || ''); set('soil', x.soil || ''); });
+      set('plate', x.plate || ''); set('queue', String(x.farmer || '').replace(/^คิว\s*/, '')); set('sample', x.sample || ''); set('tops', x.tops || ''); set('leaves', x.leaves || ''); set('soil', x.soil || ''); set('pct', x.pct == null ? '' : x.pct); });
     for (let r = 0; r < G.rows; r++) GB.forEach((g, b) => gRecalc(r, b));
   }
   $('gAdd').onclick = () => { G.rows += 8; buildGrid(); gridFill(S.recs, false); };
@@ -149,7 +150,7 @@
       while (G.rows < data.length) { G.rows += 8; buildGrid(); }
       data.forEach((r, i) => { put(i, null, null, normT(r[0])); L.blocks.forEach(bk => { const b = Math.max(0, GB.findIndex(x => x === bk.label)); GK.forEach(k => { if (bk[k] !== undefined) put(i, b, k, r[bk[k]]); }); }); n++; });
     } else {   // ไม่มีหัวตาราง: วางต่อจากช่องที่เลือก ตามลำดับคอลัมน์ในตาราง
-      const flat = [{ k: 'time' }]; GB.forEach((g, b) => { GK.forEach(k => flat.push({ b, k })); flat.push(null); });
+      const flat = [{ k: 'time' }]; GB.forEach((g, b) => { GK.forEach(k => flat.push({ b, k })); });
       let c0 = t.dataset.k === 'time' ? 0 : 1 + (+t.dataset.b) * 7 + GK.indexOf(t.dataset.k); const r0 = +t.dataset.r;
       while (G.rows < r0 + rows.length) { G.rows += 8; buildGrid(); }
       rows.forEach((r, i) => { r.forEach((v, j) => { const f = flat[c0 + j]; if (f) put(r0 + i, f.k === 'time' ? null : f.b, f.k, v); }); n++; });
@@ -160,13 +161,13 @@
   $('gSave').onclick = async () => {
     const day = $('gDay').value, recs = [], dels = [], errs = [];
     for (let r = 0; r < G.rows; r++) GB.forEach((g, b) => {
-      const v = gVals(r, b), id = gid(r, b), c = calc(v, null), has = c.sample > 0 || c.tops > 0 || c.leaves > 0 || c.soil > 0, tag = 'แถว ' + (r + 1) + ' อ้อย' + g;
+      const v = gVals(r, b), id = gid(r, b), c = calc(v, null), gp = v.pct !== '' && isFinite(parseFloat(v.pct)), has = c.sample > 0 || c.tops > 0 || c.leaves > 0 || c.soil > 0 || gp, tag = 'แถว ' + (r + 1) + ' อ้อย' + g;
       if (!has) { if (G.ids[id] && v.plate === '') dels.push(id); else if (G.ids[id]) errs.push(tag + ': ใส่ตัวอย่างก่อน (หรือล้างทะเบียนเพื่อลบ)'); return; }
       const t = gType(b); if (!t) { errs.push(tag + ': ยังไม่มีชนิดนี้ในตั้งค่า'); return; }
-      if (!(c.sample > 0)) { errs.push(tag + ': ไม่มีน้ำหนักตัวอย่าง'); return; }
-      if (c.contam > c.sample + 1e-9) { errs.push(tag + ': สิ่งปนเปื้อน ' + fmt(c.contam) + ' กก. มากกว่าตัวอย่าง ' + fmt(c.sample) + ' กก.'); return; }
+      if (!(c.sample > 0) && !gp) { errs.push(tag + ': ไม่มีน้ำหนักตัวอย่าง'); return; }
+      if (!gp && c.contam > c.sample + 1e-9) { errs.push(tag + ': สิ่งปนเปื้อน ' + fmt(c.contam) + ' กก. มากกว่าตัวอย่าง ' + fmt(c.sample) + ' กก.'); return; }
       let tm = normT(gt(r).value); if (!tm) { tm = nowHM(); gt(r).value = tm; }
-      recs.push({ id, day, time: tm, plate: v.plate, farmer: v.queue ? 'คิว ' + v.queue : '', cane: t.name, sample: c.sample, tops: c.tops, leaves: c.leaves, soil: c.soil });
+      recs.push({ id, day, time: tm, plate: v.plate, farmer: v.queue ? 'คิว ' + v.queue : '', cane: t.name, sample: c.sample, tops: c.tops, leaves: c.leaves, soil: c.soil, pct: gp ? v.pct : '' });
     });
     $('gSave').disabled = true;
     try {
@@ -217,12 +218,12 @@
       blocks.forEach(b => {
         const g = k => (b[k] === undefined ? '' : cell(r[b[k]]));
         const nums = ['sample', 'tops', 'leaves', 'soil'].map(k => num(g(k)));
-        if (!g('plate') && !nums.some(n => n > 0)) return;
-        const t = typeFor(b.label), it = { plate: g('plate'), farmer: g('queue') ? 'คิว ' + g('queue') : '', cane: t ? t.name : 'อ้อย' + b.label, time, sample: nums[0], tops: nums[1], leaves: nums[2], soil: nums[3], err: '' };
+        if (!g('plate') && !nums.some(n => n > 0) && g('pct') === '') return;
+        const t = typeFor(b.label), it = { plate: g('plate'), farmer: g('queue') ? 'คิว ' + g('queue') : '', cane: t ? t.name : 'อ้อย' + b.label, time, sample: nums[0], tops: nums[1], leaves: nums[2], soil: nums[3], pct: g('pct'), err: '' };
         const contam = it.tops + it.leaves + it.soil;
         if (!t) it.err = 'ยังไม่มีชนิด "อ้อย' + b.label + '" ในตั้งค่า (ผู้ดูแลเพิ่มก่อน)';
-        else if (!it.sample) it.err = 'ไม่มีน้ำหนักตัวอย่าง';
-        else if (contam > it.sample + 1e-9) it.err = 'สิ่งปนเปื้อนรวม ' + fmt(contam) + ' กก. มากกว่าตัวอย่าง ' + fmt(it.sample) + ' กก. (' + fmt(contam / it.sample * 100, 0) + '%) ตรวจตัวเลข';
+        else if (!it.sample && it.pct === '') it.err = 'ไม่มีน้ำหนักตัวอย่าง';
+        else if (it.pct === '' && contam > it.sample + 1e-9) it.err = 'สิ่งปนเปื้อนรวม ' + fmt(contam) + ' กก. มากกว่าตัวอย่าง ' + fmt(it.sample) + ' กก. (' + fmt(contam / it.sample * 100, 0) + '%) ตรวจตัวเลข';
         items.push(it);
       });
     });
@@ -264,7 +265,7 @@
   }
   $('pText').addEventListener('input', drawPrev);
   $('btnImport').onclick = async () => {
-    const day = $('pDay').value, list = S.parsed.filter(i => !i.err).map(i => ({ plate: i.plate, farmer: i.farmer, cane: i.cane, sample: i.sample, tops: i.tops, leaves: i.leaves, soil: i.soil, day, time: i.time || TR.nowHM() }));
+    const day = $('pDay').value, list = S.parsed.filter(i => !i.err).map(i => ({ plate: i.plate, farmer: i.farmer, cane: i.cane, sample: i.sample, tops: i.tops, leaves: i.leaves, soil: i.soil, pct: i.pct, day, time: i.time || TR.nowHM() }));
     $('btnImport').disabled = true;
     try { await save(list, 'pMsg'); $('pText').value = ''; drawPrev(); $('lDay').value = day; await load(); }
     catch (e) { if (e.code === 'AUTH') return showLogin(); setMsg('pMsg', esc(e.message), 'bad'); $('btnImport').disabled = false; }

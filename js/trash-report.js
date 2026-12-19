@@ -23,16 +23,16 @@
 
   // ---------- รวมข้อมูล ----------
   function bucketOf(list) {   // list = รายวัน -> ตัวสรุป 1 ช่อง
-    const o = { n: 0, over: 0, contam: 0, sample: 0, cane: 0, ton: 0, days: 0 };
-    list.forEach(d => { o.n += d.n; o.over += d.over; o.contam += d.contam; o.sample += d.sample; o.days += d.n ? 1 : 0; if (d.trashTon != null) { o.cane += d.cane; o.ton += d.trashTon; } });
-    o.pct = o.sample > 0 ? o.contam / o.sample * 100 : null; return o;
+    const o = { n: 0, over: 0, contam: 0, sample: 0, pw: 0, cane: 0, ton: 0, days: 0 };
+    list.forEach(d => { o.n += d.n; o.over += d.over; o.contam += d.contam; o.sample += d.sample; o.pw += d.pw || 0; o.days += d.n ? 1 : 0; if (d.trashTon != null) { o.cane += d.cane; o.ton += d.trashTon; } });
+    o.pct = o.sample > 0 ? o.pw / o.sample : null; return o;
   }
   function cumulate(items) {
-    let c = { contam: 0, sample: 0, cane: 0, ton: 0, n: 0 };
+    let c = { contam: 0, sample: 0, pw: 0, cane: 0, ton: 0, n: 0 };
     return items.map(it => {
-      c.contam += it.contam; c.sample += it.sample; c.cane += it.cane; c.ton += it.ton; c.n += it.n;
+      c.contam += it.contam; c.sample += it.sample; c.pw += it.pw; c.cane += it.cane; c.ton += it.ton; c.n += it.n;
       it.cumN = c.n; it.cumCane = c.cane; it.cumTon = c.ton;
-      it.cumPct = c.cane > 0 ? c.ton / c.cane * 100 : (c.sample > 0 ? c.contam / c.sample * 100 : null); it.cumBy = c.cane > 0 ? 'cane' : 'sample'; return it;
+      it.cumPct = c.cane > 0 ? c.ton / c.cane * 100 : (c.sample > 0 ? c.pw / c.sample : null); it.cumBy = c.cane > 0 ? 'cane' : 'sample'; return it;
     });
   }
   function series(gran) {
@@ -43,8 +43,8 @@
   }
   function types() {
     const by = {}; R.data.records.forEach(r => { (by[r.cane] = by[r.cane] || []).push(r); });
-    return Object.keys(by).map(k => { const L = by[k], n = L.length, sp = L.reduce((a, r) => a + (r.pct || 0), 0), sc = L.reduce((a, r) => a + r.contam, 0), ss = L.reduce((a, r) => a + r.sample, 0);
-      return { name: k, n, avg: sp / n, w: ss ? sc / ss * 100 : null, max: Math.max.apply(null, L.map(r => r.pct || 0)), over: L.filter(r => r.over).length, lim: L[0].max, tops: L.reduce((a, r) => a + r.tops, 0), leaves: L.reduce((a, r) => a + r.leaves, 0), soil: L.reduce((a, r) => a + r.soil, 0), contam: sc, sample: ss }; });
+    return Object.keys(by).map(k => { const L = by[k], n = L.length, sp = L.reduce((a, r) => a + (r.pct || 0), 0), sc = L.reduce((a, r) => a + r.contam, 0), ss = L.reduce((a, r) => a + r.sample, 0), pw = L.reduce((a, r) => a + (r.pct || 0) * r.sample, 0);
+      return { name: k, n, avg: sp / n, w: ss ? pw / ss : null, max: Math.max.apply(null, L.map(r => r.pct || 0)), over: L.filter(r => r.over).length, lim: L[0].max, tops: L.reduce((a, r) => a + r.tops, 0), leaves: L.reduce((a, r) => a + r.leaves, 0), soil: L.reduce((a, r) => a + r.soil, 0), contam: sc, sample: ss }; });
   }
 
   // ---------- วาดหน้า ----------

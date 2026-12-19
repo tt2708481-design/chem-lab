@@ -11,7 +11,8 @@ const TR = (() => {
   // คำนวณเหมือนฝั่งเซิร์ฟเวอร์ (ใช้แสดงตัวอย่างขณะกรอก) ; max = ห้ามเกิน % ของชนิดอ้อยนั้น (null = ไม่กำหนด)
   function calc(r, max) {
     const sample = num(r.sample), tops = num(r.tops), leaves = num(r.leaves), soil = num(r.soil), contam = tops + leaves + soil;
-    const pct = sample > 0 ? Math.round(contam / sample * 10000) / 100 : null;
+    const given = r.pct === '' || r.pct == null ? NaN : parseFloat(String(r.pct).replace(/,/g, ''));   // ค่า % จากตาราง/เซิร์ฟเวอร์ ใช้ตามนั้น ไม่คำนวณทับ
+    const pct = isFinite(given) && given >= 0 ? given : (sample > 0 ? Math.round(contam / sample * 10000) / 100 : null);
     return { sample, tops, leaves, soil, contam, clean: Math.max(0, sample - contam), pct, max, over: max != null && pct != null && pct > max };
   }
   // ต่ำ = ดี: เขียวเมื่อไม่เกินเกณฑ์, แดงเมื่อเกิน ; ใกล้เกณฑ์ (>=80%) = เหลือง
